@@ -1,0 +1,203 @@
+{% comment %}
+  The "Report Sheet" layout (Result Sheet Theme = Report Sheet).
+  Include with:  {% include "results/_report_sheet.html" with c=sheet %}   (c = results.report_sheet.extras(...))
+  Tables only, so it prints the same in the browser and in wkhtmltopdf PDFs.
+{% endcomment %}
+<style>
+  .rs-frame{max-width:794px;margin:0 auto 18px;padding:9px;background-color:#ef6b80;
+    background-image:-webkit-repeating-linear-gradient(45deg,#e8334f 0,#e8334f 3px,#f8c2cc 3px,#f8c2cc 6px);
+    background-image:repeating-linear-gradient(45deg,#e8334f 0,#e8334f 3px,#f8c2cc 3px,#f8c2cc 6px);
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;page-break-inside:avoid}
+  .rs-sheet{background:#fff;border:2px solid #f5a524;border-radius:12px;padding:10px 12px 8px;color:#000;
+    font-family:Roboto,"Helvetica Neue",Arial,"DejaVu Sans",sans-serif;font-size:10.5px;line-height:1.25}
+  .rs-sheet table{width:100%;border-collapse:collapse}
+  .rs-sheet td,.rs-sheet th{padding:1px 3px;vertical-align:middle}
+  .rs-grid td,.rs-grid th{border:1px solid #222}
+  .rs-head td{border:0}
+  .rs-logo{width:120px;text-align:center}
+  .rs-logo img{width:112px;height:auto}
+  .rs-name{font-size:27px;font-weight:900;color:#e1262d;letter-spacing:.3px;line-height:1.1;
+    text-shadow:1px 1px 0 #3a0a0a,-1px 0 0 #3a0a0a,0 -1px 0 #3a0a0a,2px 2px 0 rgba(0,0,0,.25)}
+  .rs-addr{font-size:16px;font-weight:700;margin-top:3px}
+  .rs-tel{font-size:16px;margin-top:2px}
+  .rs-title{font-size:19px;font-weight:700;text-decoration:underline;margin-top:3px}
+  .rs-bar{background:#c62f3f;color:#fff;font-size:13.5px;font-weight:500;padding:1px 4px !important;text-transform:uppercase}
+  .rs-bar.c{text-align:center}
+  .rs-box{border:1px solid #222;padding:0 !important;vertical-align:top !important}
+  .rs-kv td{border:0;padding:0 4px;font-size:10.5px}
+  .rs-kv td.k{font-weight:700;white-space:nowrap}
+  .rs-rec th{font-weight:700;text-align:center;font-size:10px;line-height:1.1}
+  .rs-rec td{text-align:center;font-size:10px}
+  .rs-rec td.s{text-align:left}
+  .rs-rec tr.fail td{color:#e10000}
+  .rs-cap{text-align:center;font-weight:700;font-size:13.5px;padding-top:4px !important}
+  .rs-sum td{font-size:10.5px}
+  .rs-sum b{font-weight:700}
+  .rs-ses th{text-align:center;font-weight:700}
+  .rs-ses th.l,.rs-ses td.l{text-align:left}
+  .rs-ses td{text-align:center}
+  .rs-key td{text-align:center;font-size:9.5px}
+  .rs-ext th{font-size:9.5px;font-weight:700;text-align:center}
+  .rs-ext td{font-size:9.5px;font-weight:700;height:16px}
+  .rs-ext td.r{background:#e88f9b;width:21px;text-align:center;font-weight:400;font-size:12px;color:#4a0010;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .rs-remarks td{border:0;border-bottom:2px solid #222;font-size:15px;padding:2px 2px}
+  .rs-remarks b{font-weight:700}
+  .rs-foot td{border:0}
+  .rs-sig{text-align:center;padding-top:6px !important}
+  .rs-sig img{height:40px;width:auto;display:block;margin:0 auto}
+  .rs-sig .line{display:inline-block;border-top:1.5px solid #222;padding:1px 6px 0;font-size:12px;font-weight:600}
+  .rs-qr{text-align:right;width:100px}
+  .rs-qr img{width:88px;height:88px}
+  .rs-print{text-align:right;font-size:8px;color:#444;padding-top:6px !important}
+  @media print{ .rs-frame{margin:0 auto;max-width:none} }
+</style>
+
+<div class="rs-frame"><div class="rs-sheet">
+
+  <!-- Letterhead -->
+  <table class="rs-head"><tr>
+    <td class="rs-logo">{% if c.logo_data %}<img src="{{ c.logo_data }}" alt="">{% endif %}</td>
+    <td style="text-align:center">
+      <div class="rs-name">{{ c.school.name|upper }}</div>
+      {% if c.school.address %}<div class="rs-addr">{{ c.school.address|linebreaksbr }}</div>{% endif %}
+      {% if c.school.phone %}<div class="rs-tel"><b>Tel:</b>{{ c.school.phone }}</div>{% endif %}
+      <div class="rs-title">{{ c.sheet_title }}</div>
+    </td>
+    <td style="width:60px"></td>
+  </tr></table>
+
+  <!-- Registration / other details -->
+  <table class="rs-grid" style="margin-top:4px"><tr>
+    <td class="rs-box" style="width:62%">
+      <table><tr><td class="rs-bar">Registration Details</td></tr></table>
+      <table class="rs-kv">
+        <tr><td class="k" style="width:38%">Admission Number:</td><td>{{ c.student.admission_number }}</td></tr>
+        <tr><td class="k">Name:</td><td>{{ c.student.full_name|upper }}</td></tr>
+        <tr><td class="k">Gender:</td><td>{{ c.gender|default:"-"|upper }}</td></tr>
+        <tr><td class="k">Club/Society:</td><td>{{ c.club }}</td></tr>
+        <tr><td class="k">House:</td><td>{{ c.house }}</td></tr>
+      </table>
+    </td>
+    <td class="rs-box">
+      <table><tr><td class="rs-bar">Other Details</td></tr></table>
+      <table class="rs-kv" style="margin-top:6px">
+        <tr><td class="k" style="width:55%">Class:</td><td>{{ c.student.class_assigned.name|default:"-"|upper }}</td></tr>
+        <tr><td class="k">Number in Class:</td><td>{{ c.no_in_class }}</td></tr>
+        <tr><td class="k">Next Term Begins</td><td>{{ c.next_term_begins|date:"Y-m-d"|default:"-" }}</td></tr>
+        <tr><td class="k">Next Term Ends:</td><td>{{ c.next_term_ends|date:"Y-m-d"|default:"-" }}</td></tr>
+      </table>
+    </td>
+  </tr></table>
+
+  <!-- Academic record -->
+  <table class="rs-grid rs-rec">
+    <tr><td class="rs-bar c" colspan="{{ c.columns|length|add:7 }}">Academic Record</td></tr>
+    <tr>
+      <th style="width:31%">SUBJECTS</th>
+      {% for col in c.columns %}<th>{{ col.label }}<br>({{ col.max }})</th>{% endfor %}
+      <th>{{ c.exam_col.label|default:"Exam" }}<br>({{ c.exam_col.max|default:"" }})</th>
+      <th>Total<br>({{ c.total_max }})</th>
+      {% if result_settings.show_class_average %}<th>Avg</th>{% endif %}
+      <th>Grade</th>
+      {% if result_settings.show_subject_position %}<th>Pos.</th>{% endif %}
+      <th style="width:16%">Remarks</th>
+    </tr>
+    {% for r in c.rows %}
+    <tr{% if r.fail %} class="fail"{% endif %}>
+      <td class="s">{{ r.subject }}</td>
+      {% for s in r.scores %}<td>{{ s }}</td>{% endfor %}
+      <td>{{ r.exam }}</td>
+      <td>{{ r.total }}</td>
+      {% if result_settings.show_class_average %}<td>{{ r.avg }}</td>{% endif %}
+      <td>{{ r.grade }}</td>
+      {% if result_settings.show_subject_position %}<td>{{ r.position|default:"-" }}</td>{% endif %}
+      <td>{{ r.remark }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <!-- Term summary -->
+  <table class="rs-grid rs-sum">
+    <tr><td class="rs-cap" colspan="6">SUMMARY OF THE TERM ENDING</td></tr>
+    <tr>
+      <td style="width:28%"><b>Term Total:</b> {{ c.term_total }} out of {{ c.term_out_of }}</td>
+      <td style="width:18%"><b>Term Average:</b>{{ c.term_average }}</td>
+      <td style="width:9%"><b>Grade:</b>{{ c.term_grade }}</td>
+      <td style="width:8%"><b>Position:</b> {% if result_settings.show_position %}{{ c.class_position|default:"" }}{% endif %}</td>
+      <td style="width:17%"><b>Total Subjects:</b> {{ c.subject_count }}</td>
+      <td></td>
+    </tr>
+  </table>
+
+  <!-- Session summary -->
+  <table class="rs-grid rs-ses">
+    <tr><td class="rs-cap" colspan="6" style="padding-top:14px !important">SUMMARY OF THE SESSION ENDING</td></tr>
+    <tr><th class="l" style="width:30%">Term</th><th style="width:20%">Total</th><th>Average</th><th>Grade</th>
+        <th style="width:18%">Position</th><th>Remark</th></tr>
+    {% for s in c.session_rows %}
+    <tr><td class="l">{{ s.label }}</td>
+      {% if s.row %}<td>{{ s.row.total }}</td><td>{{ s.row.average }}</td><td>{{ s.row.grade }}</td><td>-</td><td>{{ s.row.remark }}</td>
+      {% else %}<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>{% endif %}</tr>
+    {% endfor %}
+    <tr><td class="l">Final Computation(Cumulative)</td>
+      {% if c.session_final %}<td>{{ c.session_final.total }}</td><td>{{ c.session_final.average }}</td>
+      <td>{{ c.session_final.grade }}</td><td>-</td><td>{{ c.session_final.remark }}</td>
+      {% else %}<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>{% endif %}</tr>
+  </table>
+
+  <!-- Key to rating -->
+  {% if c.key_to_rating %}
+  <table class="rs-grid rs-key" style="margin-top:14px">
+    <tr><td style="width:6%">Range</td>{% for k in c.key_to_rating %}<td>{{ k.range }}</td>{% endfor %}</tr>
+    <tr><td>Grade</td>{% for k in c.key_to_rating %}<td>{{ k.grade }}</td>{% endfor %}</tr>
+    <tr><td>Remark</td>{% for k in c.key_to_rating %}<td>{{ k.remark }}</td>{% endfor %}</tr>
+  </table>
+  {% endif %}
+
+  <!-- Extra-curricular records -->
+  {% if result_settings.show_behaviour_section and c.behaviour or result_settings.show_skills_section and c.skills_ticks %}
+  <table class="rs-grid"><tr><td class="rs-bar c">Extra Curricular Records</td></tr></table>
+  <table class="rs-grid"><tr>
+    {% if result_settings.show_behaviour_section and c.behaviour %}
+    <td class="rs-box" style="width:50%">
+      <table class="rs-grid rs-ext">
+        <tr><th rowspan="2">BEHAVIOURAL ACTIVITES</th><th colspan="5">RATING</th></tr>
+        <tr>{% for l in c.letters %}<th style="width:21px">{{ l }}</th>{% endfor %}</tr>
+        {% for b in c.behaviour %}<tr><td>{{ b.name }}</td>{% for l in c.letters %}<td class="r">{% if b.letter == l %}&#10003;{% endif %}</td>{% endfor %}</tr>{% endfor %}
+      </table>
+    </td>
+    {% endif %}
+    {% if result_settings.show_skills_section and c.skills_ticks %}
+    <td class="rs-box">
+      <table class="rs-grid rs-ext">
+        <tr><th rowspan="2">SKILLS</th><th colspan="5">RATING</th></tr>
+        <tr>{% for l in c.letters %}<th style="width:21px">{{ l }}</th>{% endfor %}</tr>
+        {% for s in c.skills_ticks %}<tr><td>{{ s.name }}</td>{% for l in c.letters %}<td class="r">{% if s.letter == l %}&#10003;{% endif %}</td>{% endfor %}</tr>{% endfor %}
+      </table>
+    </td>
+    {% endif %}
+  </tr></table>
+  {% endif %}
+
+  <!-- Remarks -->
+  <table class="rs-remarks" style="margin-top:8px">
+    <tr><td><b>Class Teacher's Remark:</b> {{ c.class_teacher_remark }}</td></tr>
+    <tr><td><b>Head Teacher's Remark:</b> {{ c.hos_remark }}</td></tr>
+    <tr><td><b>Promotion:</b> {{ c.promotion }}</td></tr>
+  </table>
+
+  <!-- Signature and verification -->
+  <table class="rs-foot"><tr>
+    <td style="width:100px"></td>
+    <td class="rs-sig">
+      {% if c.signature_data %}<img src="{{ c.signature_data }}" alt="">{% else %}<div style="height:40px"></div>{% endif %}
+      <span class="line">Head Teacher's Sign.</span>
+    </td>
+    <td class="rs-qr">{% if c.verify_qr %}<img src="{{ c.verify_qr }}" alt="Scan to verify">{% endif %}</td>
+  </tr>
+  <tr><td colspan="3" class="rs-print">
+    {{ result_settings.footer_note|default:"" }}{% if result_settings.footer_note %} | {% endif %}{{ c.school.name }} e-Result{% if c.verify_ref %} · Ref {{ c.verify_ref }}{% endif %}
+  </td></tr></table>
+
+</div></div>

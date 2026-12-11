@@ -1,0 +1,18 @@
+# Python cache files
+__pycache__/
+*.pyc
+
+# Django stuff
+*.log
+*.sqlite3
+/mediafiles/
+/private_media/
+
+# Environment variables
+.env
+.env.*
+.env.local
+.env.prod
+
+# Local database backups (contain real school data)
+backups/

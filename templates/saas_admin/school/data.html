@@ -1,0 +1,27 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Data &amp; export{% endblock %}
+{% block content %}
+{% include "finance/_fin_styles.html" %}
+<div class="fin-head"><div>
+  <div class="fin-eyebrow">School setup</div>
+  <h1 class="fin-title">Your <em>data</em></h1>
+  <p class="fin-sub">Your school's data belongs to you. Download all of it at any time, see the nightly backups, or try the system with sample data.</p>
+</div></div>
+<div class="fin-grid">
+  <div style="display:grid;gap:1.2rem">
+    <div class="panel" style="padding:1.2rem"><h3 style="margin:0 0 .5rem">Export everything</h3>
+      <p class="hint" style="margin:0 0 .6rem">A ZIP file with one spreadsheet (CSV) per table — students, staff, results, attendance, payments and everything else. Passwords are not included. Copies are also backed up every night.</p>
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="export"><button class="fin-btn fin-btn-gold" type="submit">Prepare an export</button></form>
+      <table class="tbl" data-no-export style="margin-top:.6rem"><tbody>{% for ex in exports %}<tr><td>{{ ex.created_at|date:"j M Y H:i" }}</td><td>{% if ex.status == 'READY' %}<a href="{% url 'school_tools:export_file' ex.pk %}">Download ({{ ex.size|filesizeformat }})</a>{% else %}{{ ex.get_status_display }}{% if ex.error %} — {{ ex.error }}{% endif %}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+    <div class="panel" style="padding:1.2rem"><h3 style="margin:0 0 .5rem">Sample data</h3>
+      {% if sandbox %}<p>Sample classes (named "DEMO …"), teachers and students are loaded. Remove them before you add your real school.</p>
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="clear_sample"><button class="fin-btn" type="submit" onclick="return confirm('Remove all the sample data?')">Remove sample data</button></form>
+      {% else %}<p class="hint">Load a small demo school (3 classes, 3 teachers, 24 students with attendance) to explore. Everything it adds can be removed with one click.</p>
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="sample"><button class="fin-btn" type="submit">Load sample data</button></form>{% endif %}</div>
+  </div>
+  <div class="panel" style="padding:1.2rem"><h3 style="margin:0 0 .5rem">Nightly backups</h3>
+    <p class="hint" style="margin:0 0 .6rem">A full copy of the school's records is made every night by <code>python manage.py nightly_backup</code> (schedule it with cron). The last 14 are kept on the server.</p>
+    <table class="tbl" data-no-export><tbody>{% for bk in backups %}<tr><td>{{ bk.created_at|date:"j M Y H:i" }}</td><td>{{ bk.get_kind_display }}</td><td class="num">{{ bk.rows }} records · {{ bk.size|filesizeformat }}</td></tr>{% empty %}<tr><td class="empty">No backups yet.</td></tr>{% endfor %}</tbody></table>
+  </div>
+</div>
+{% endblock %}

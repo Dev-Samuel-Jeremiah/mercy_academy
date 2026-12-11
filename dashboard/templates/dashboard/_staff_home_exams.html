@@ -1,0 +1,18 @@
+{# One exams list for the staff home page; expects `exams`. #}
+{% if exams %}
+<ul class="cm-tl">
+  {% for exam in exams %}
+  <li>
+    <div class="cm-date"><div class="mo">{{ exam.start_time|date:"M" }}</div><div class="dy">{{ exam.start_time|date:"j" }}</div></div>
+    <div class="cm-ex">
+      <div class="t">{{ exam.title }}</div>
+      <div class="s">{{ exam.subject.name }} &middot; {{ exam.start_time|date:"D, g:i A" }}
+        {% if exam.published %}<span class="cm-st pub">Published</span>{% else %}<span class="cm-st dra">Draft</span>{% endif %}</div>
+    </div>
+    <a class="cm-edit" href="{% url 'cbt:edit_exam' exam.id %}"><i class="bi bi-pencil"></i> Edit</a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="cm-empty">No exams yet. <a href="{% url 'cbt:cbt_create_exam' %}">Set one</a></div>
+{% endif %}

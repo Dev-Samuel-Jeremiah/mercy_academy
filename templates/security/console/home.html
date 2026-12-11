@@ -1,0 +1,32 @@
+{% extends "security/console/_base.html" %}
+{% block title %}Security{% endblock %}
+{% block content %}
+<h1>Security</h1>
+<p class="sub">Deployment self-check, reports from the public and penetration tests. <a href="{% url 'security:audit' %}">Audit trail →</a></p>
+<div class="card"><h3>Self-check</h3>{% for level, text in checks %}<p style="margin:.3rem 0"><span class="chip {{ level }}">{{ level|upper }}</span> {{ text }}</p>{% endfor %}
+<p class="hint">Also available as <code>python manage.py security_check</code>.</p></div>
+<div class="two">
+  <div class="card"><h3>Security reports</h3>
+    <table><thead><tr><th>Ref</th><th>Report</th><th>Status</th></tr></thead><tbody>
+    {% for v in reports %}<tr><td>{{ v.reference }}<br><span class="hint">{{ v.created_at|date:"j M Y" }}</span></td><td><b>{{ v.title }}</b> <span class="chip">{{ v.get_severity_display }}</span><br><span class="hint">{{ v.reporter_name }} &lt;{{ v.email }}&gt;{% if v.url %} · {{ v.url }}{% endif %}</span>
+      <details><summary class="hint">details</summary><pre>{{ v.details }}</pre>
+      <form method="post">{% csrf_token %}<input type="hidden" name="op" value="report"><input type="hidden" name="id" value="{{ v.pk }}">
+        <div class="row"><div><label>Status</label><select name="status">{% for s, l in statuses %}<option value="{{ s }}" {% if v.status == s %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div><div><label>Reward (₦)</label><input name="reward" value="{{ v.reward }}"></div></div>
+        <label>Notes</label><textarea name="notes" rows="2">{{ v.notes }}</textarea><p><button class="btn">Save</button></p></form></details></td>
+      <td><span class="chip {% if v.status == 'NEW' %}bad{% elif v.status == 'TRIAGED' %}warn{% else %}ok{% endif %}">{{ v.get_status_display }}</span></td></tr>
+    {% empty %}<tr><td colspan="3" class="hint">No reports. The public form is at /security/disclosure/.</td></tr>{% endfor %}</tbody></table></div>
+  <div>
+    <div class="card"><h3>Penetration tests</h3><table>{% for p in tests %}<tr><td><a href="?pentest={{ p.pk }}">{{ p.title }}</a><br><span class="hint">{{ p.vendor }} · {{ p.starts|date:"j M Y" }}{% if p.next_due %} · next due {{ p.next_due|date:"M Y" }}{% endif %}</span></td><td><span class="chip">{{ p.get_status_display }}</span><br><span class="hint">{{ p.high }} high · {{ p.medium }} med · {{ p.low }} low · {{ p.fixed }} fixed</span>{% if p.report %}<br><a href="{% url 'console_security:report_file' p.pk %}">Report</a>{% endif %}</td></tr>{% empty %}<tr><td class="hint">None recorded yet. Plan one at least once a year.</td></tr>{% endfor %}</table></div>
+    <form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}<input type="hidden" name="op" value="pentest"><input type="hidden" name="id" value="{{ edit.pk|default:'' }}">
+      <h3>{% if edit %}Edit test{% else %}Record a test{% endif %}</h3>
+      <div class="row"><div><label>Title</label><input name="title" value="{{ edit.title|default:'' }}"></div><div><label>Tester</label><input name="vendor" value="{{ edit.vendor|default:'' }}"></div></div>
+      <div class="row"><div><label>Starts</label><input type="date" name="starts" value="{{ edit.starts|date:'Y-m-d' }}"></div><div><label>Ends</label><input type="date" name="ends" value="{{ edit.ends|date:'Y-m-d' }}"></div></div>
+      <div class="row"><div><label>Status</label><select name="status">{% for s, l in pt_statuses %}<option value="{{ s }}" {% if edit.status == s %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div><div><label>Next test due</label><input type="date" name="next_due" value="{{ edit.next_due|date:'Y-m-d' }}"></div></div>
+      <div class="row"><div><label>High / Medium</label><div style="display:flex;gap:6px"><input name="high" value="{{ edit.high|default:0 }}"><input name="medium" value="{{ edit.medium|default:0 }}"></div></div><div><label>Low / Fixed</label><div style="display:flex;gap:6px"><input name="low" value="{{ edit.low|default:0 }}"><input name="fixed" value="{{ edit.fixed|default:0 }}"></div></div></div>
+      <label>Scope</label><textarea name="scope" rows="2">{{ edit.scope|default:'' }}</textarea>
+      <label>Report (PDF)</label><input type="file" name="report" accept="application/pdf">
+      <label>Notes</label><textarea name="notes" rows="2">{{ edit.notes|default:'' }}</textarea>
+      <p><button class="btn">Save</button></p></form>
+  </div>
+</div>
+{% endblock %}

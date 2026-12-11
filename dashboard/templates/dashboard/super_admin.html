@@ -1,0 +1,6 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Super Admin Dashboard{% endblock %}
+
+{% block content %}
+{% include "dashboard/_staff_home.html" with role="super" %}
+{% endblock %}

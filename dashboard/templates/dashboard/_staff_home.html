@@ -1,0 +1,300 @@
+{% comment %}
+  Staff home page: crest banner, numbers ledger, exams timeline, new on the register, shortcuts.
+  Shared by super_admin.html, admin.html and teacher.html:
+    {% include "dashboard/_staff_home.html" with role="super" %}    role: super | admin | teacher
+{% endcomment %}
+<style>
+.cm-home{max-width:1320px;margin:0 auto;padding:0 6px 56px;color:var(--white);font-family:var(--sans)}
+.cm-home *{box-sizing:border-box}
+.cm-home .cm-led .v,.cm-home .cm-today .n,.cm-home .cm-date .dy,.cm-home .cm-facts b{font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1,"tnum" 1}
+.cm-home a{text-decoration:none}
+
+/* ── Crest banner ───────────────────────────────── */
+.cm-crest{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:28px;align-items:center;
+  padding:28px 30px 34px;border-radius:6px 6px 26px 6px;overflow:hidden;margin-bottom:22px;
+  background:linear-gradient(115deg,#24399a 0%,#2b44a8 38%,#1b2c78 100%);box-shadow:0 22px 44px -24px rgba(20,40,140,.8)}
+.cm-crest::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 2px,transparent 2px 14px)}
+.cm-crest::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;
+  background:linear-gradient(var(--crimson) 0 5px,#fff 5px 7px,var(--crimson-dk) 7px 12px)}
+.cm-seal{position:relative;width:104px;height:104px;border-radius:50%;background:#fff;display:grid;place-items:center;
+  box-shadow:0 0 0 5px rgba(255,255,255,.18),0 0 0 6px var(--crimson),0 14px 30px -10px rgba(0,0,0,.55)}
+.cm-seal img{width:84px;height:84px;object-fit:contain}
+.cm-seal span{font-family:var(--serif);font-size:38px;font-weight:700;color:#2b44a8}
+.cm-hello{position:relative;min-width:0}
+.cm-greet{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:.16em;
+  text-transform:uppercase;color:#fff;background:var(--crimson);padding:4px 10px 4px 8px;border-radius:3px}
+.cm-name{font-family:var(--serif);font-size:clamp(28px,3.4vw,42px);font-weight:700;line-height:1.05;color:#fff;
+  margin:10px 0 4px;letter-spacing:.2px}
+.cm-motto{font-family:var(--serif);font-style:italic;font-size:17px;color:#c9d5ff}
+.cm-who{margin-top:10px;font-size:13.5px;color:rgba(255,255,255,.82)}
+.cm-who b{color:#fff;font-weight:600}
+.cm-today{position:relative;min-width:200px;background:rgba(255,255,255,.96);color:#14214f;border-radius:4px 4px 18px 4px;
+  padding:14px 18px;border-left:5px solid var(--crimson)}
+.cm-today .d{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--crimson-dk)}
+.cm-today .n{font-family:var(--serif);font-size:44px;line-height:1;font-weight:700;color:#1b2c78;margin-top:2px}
+.cm-today .m{font-size:13px;font-weight:500;color:#334;margin-bottom:10px}
+.cm-tags{display:flex;flex-direction:column;gap:5px}
+.cm-tag{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:500;color:#1b2c78}
+.cm-tag i{font-size:12px;color:#2b44a8}
+.cm-tag.warn,.cm-tag.warn i{color:var(--crimson-dk)}
+
+/* ── Numbers ledger ─────────────────────────────── */
+.cm-ledger{display:grid;grid-template-columns:repeat(5,1fr);margin-bottom:22px;background:var(--surface);
+  border:1px solid var(--rim2);border-top:3px solid var(--champagne);border-radius:4px 4px 14px 14px}
+.cm-led{position:relative;padding:16px 18px 14px;border-left:1px dashed var(--rim3);display:block;color:inherit;
+  transition:background .2s var(--ease)}
+.cm-led:first-child{border-left:0}
+a.cm-led:hover{background:var(--champagne-dim)}
+.cm-led .ix{font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--crimson-lt)}
+.cm-led .v{font-family:var(--serif);font-size:40px;font-weight:700;line-height:1.05;color:#fff;margin:2px 0}
+.cm-led .l{font-size:13px;font-weight:600;color:var(--white)}
+.cm-led .h{font-size:11.5px;color:var(--slate);margin-top:2px}
+
+/* ── Columns and cards ──────────────────────────── */
+.cm-cols{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr);gap:22px;align-items:start}
+.cm-stack{display:flex;flex-direction:column;gap:22px;min-width:0}
+.cm-card{background:var(--surface);border:1px solid var(--rim2);border-radius:4px 4px 16px 4px;overflow:hidden}
+.cm-card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;
+  border-bottom:1px solid var(--rim2)}
+.cm-card-h h3{margin:0;font-family:var(--serif);font-size:21px;font-weight:700;color:#fff;display:flex;align-items:center;gap:10px}
+.cm-card-h h3::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--crimson)}
+.cm-more{font-size:12.5px;font-weight:600;color:var(--champagne-lt)}
+.cm-more:hover{color:#fff}
+.cm-empty{padding:26px 18px;text-align:center;color:var(--slate);font-size:13.5px}
+.cm-empty a{color:var(--champagne-lt);font-weight:600}
+
+/* exams timeline */
+.cm-tl{list-style:none;margin:0;padding:8px 18px 12px}
+.cm-tl li{display:grid;grid-template-columns:56px 1fr auto;gap:14px;align-items:center;padding:10px 0;
+  border-bottom:1px solid var(--rim)}
+.cm-tl li:last-child{border-bottom:0}
+.cm-date{text-align:center;border:1px solid var(--champagne-border);border-radius:4px;overflow:hidden;background:var(--surface2)}
+.cm-date .mo{background:var(--champagne-dk);color:#fff;font-size:10px;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;padding:2px 0}
+.cm-date .dy{font-family:var(--serif);font-size:22px;font-weight:700;color:#fff;line-height:1.25}
+.cm-ex{min-width:0}
+.cm-ex .t{font-size:14px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-ex .s{font-size:12px;color:var(--slate2);margin-top:2px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cm-st{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:3px}
+.cm-st.pub{background:var(--green-dim);color:var(--green);border:1px solid var(--green-border)}
+.cm-st.dra{background:var(--crimson-dim);color:var(--crimson-lt);border:1px solid var(--crimson-border)}
+.cm-edit{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--champagne-lt);
+  padding:6px 11px;border:1px solid var(--champagne-border);border-radius:4px}
+.cm-edit:hover{background:var(--champagne);color:#fff;border-color:var(--champagne)}
+
+/* register */
+.cm-reg{display:grid;grid-template-columns:1fr 1fr}
+.cm-reg>div+div{border-left:1px solid var(--rim2)}
+.cm-reg h4{margin:0;padding:12px 18px 6px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--slate2)}
+.cm-reg ol{list-style:none;margin:0;padding:0 18px 12px;counter-reset:r}
+.cm-reg li{counter-increment:r;display:flex;align-items:center;gap:11px;padding:8px 0;border-bottom:1px dashed var(--rim2)}
+.cm-reg li:last-child{border-bottom:0}
+.cm-reg li::before{content:counter(r,decimal-leading-zero);font-size:11px;font-weight:700;color:var(--crimson-lt);width:18px}
+.cm-ini{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;
+  color:#fff;background:var(--champagne-dk);border:2px solid var(--champagne-border)}
+.cm-reg .red .cm-ini{background:var(--crimson-dk);border-color:var(--crimson-border)}
+.cm-who2{min-width:0}
+.cm-who2 .n{font-size:13.5px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-who2 .s{font-size:11.5px;color:var(--slate)}
+.cm-reg .cm-empty{padding:16px 18px 20px;text-align:left}
+
+/* shortcuts */
+.cm-links{padding:6px}
+.cm-link{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:4px;color:var(--white);
+  transition:background .2s var(--ease)}
+.cm-link:hover{background:var(--surface2)}
+.cm-link .ic{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:4px 4px 10px 4px;
+  font-size:16px;color:#fff;background:var(--champagne-dk)}
+.cm-link:nth-child(even) .ic{background:var(--crimson-dk)}
+.cm-link .tx{flex:1;min-width:0}
+.cm-link .tx b{display:block;font-size:13.5px;font-weight:600}
+.cm-link .tx small{font-size:11.5px;color:var(--slate)}
+.cm-link .go{color:var(--slate);transition:transform .2s var(--ease),color .2s}
+.cm-link:hover .go{color:var(--champagne-lt);transform:translateX(3px)}
+
+/* at a glance */
+.cm-facts{list-style:none;margin:0;padding:6px 18px 12px}
+.cm-facts li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;
+  border-bottom:1px solid var(--rim);font-size:13px;color:var(--slate2)}
+.cm-facts li:last-child{border-bottom:0}
+.cm-facts b{font-family:var(--serif);font-size:22px;font-weight:700;color:#fff}
+
+@media (max-width:1100px){.cm-ledger{grid-template-columns:repeat(3,1fr)}
+  .cm-led:nth-child(4){border-left:0}.cm-led:nth-child(n+4){border-top:1px dashed var(--rim3)}}
+@media (max-width:900px){.cm-cols{grid-template-columns:1fr}.cm-crest{grid-template-columns:auto 1fr}
+  .cm-today{grid-column:1/-1}}
+@media (max-width:600px){.cm-crest{grid-template-columns:1fr;padding:22px 18px 28px;text-align:center}
+  .cm-seal{margin:0 auto}.cm-ledger{grid-template-columns:1fr 1fr}.cm-led{border-left:0 !important;
+  border-top:1px dashed var(--rim3)}.cm-reg{grid-template-columns:1fr}.cm-reg>div+div{border-left:0;border-top:1px solid var(--rim2)}}
+</style>
+
+<div class="cm-home">
+
+  <!-- Crest banner -->
+  <section class="cm-crest">
+    <div class="cm-seal">
+      {% if tenant.logo %}<img src="{{ tenant.logo.url }}" alt="{{ tenant.name }} crest">{% else %}<span>{{ tenant.name|first|upper }}</span>{% endif %}
+    </div>
+    <div class="cm-hello">
+      <span class="cm-greet"><i class="bi bi-brightness-high-fill"></i> <span id="cmGreet">Welcome</span></span>
+      <h1 class="cm-name">{{ tenant.name }}</h1>
+      {% if tenant.motto %}<div class="cm-motto">&ldquo;{{ tenant.motto }}&rdquo;</div>{% endif %}
+      <div class="cm-who">Signed in as <b>{{ request.user.get_full_name|default:request.user.username }}</b> &middot;
+        {% if role == 'teacher' %}Teacher{% elif role == 'super' %}Super Admin{% else %}Administrator{% endif %}</div>
+    </div>
+    <div class="cm-today">
+      <div class="d">{% now "l" %}</div>
+      <div class="n">{% now "j" %}</div>
+      <div class="m">{% now "F Y" %}</div>
+      <div class="cm-tags">
+        {% if active_session %}<span class="cm-tag"><i class="bi bi-calendar3"></i> {{ active_session.name }} session</span>
+        {% else %}<span class="cm-tag warn"><i class="bi bi-exclamation-triangle-fill"></i> No active session</span>{% endif %}
+        {% if active_term %}<span class="cm-tag"><i class="bi bi-bookmark-fill"></i> {{ active_term.name }}</span>
+        {% else %}<span class="cm-tag warn"><i class="bi bi-exclamation-triangle-fill"></i> No active term</span>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Numbers ledger -->
+  <section class="cm-ledger" aria-label="School in numbers">
+    {% if role == 'teacher' %}
+      <div class="cm-led"><div class="ix">01</div><div class="v counter" data-target="{{ assignments.count }}">0</div>
+        <div class="l">My subject classes</div><div class="h">Subjects you teach, by class</div></div>
+      <div class="cm-led"><div class="ix">02</div><div class="v counter" data-target="{{ my_exams.count }}">0</div>
+        <div class="l">My exams</div><div class="h">Set by you</div></div>
+      <div class="cm-led"><div class="ix">03</div><div class="v counter" data-target="{{ published_exams_count }}">0</div>
+        <div class="l">Published</div><div class="h">Ready for students</div></div>
+      <div class="cm-led"><div class="ix">04</div><div class="v counter" data-target="{{ total_students }}">0</div>
+        <div class="l">Students</div><div class="h">In the school</div></div>
+      <div class="cm-led"><div class="ix">05</div><div class="v counter" data-target="{{ total_classes }}">0</div>
+        <div class="l">Classes</div><div class="h">Across the school</div></div>
+    {% else %}
+      <a class="cm-led" href="{% url 'users:all_students' %}"><div class="ix">01</div>
+        <div class="v counter" data-target="{{ total_students }}">0</div><div class="l">Students</div><div class="h">Enrolled</div></a>
+      <div class="cm-led"><div class="ix">02</div><div class="v counter" data-target="{{ total_staff }}">0</div>
+        <div class="l">Staff</div><div class="h">Teaching and support</div></div>
+      <div class="cm-led"><div class="ix">03</div><div class="v counter" data-target="{{ total_classes }}">0</div>
+        <div class="l">Classes</div><div class="h">Arms included</div></div>
+      <div class="cm-led"><div class="ix">04</div><div class="v counter" data-target="{{ total_subjects }}">0</div>
+        <div class="l">Subjects</div><div class="h">On the curriculum</div></div>
+      <a class="cm-led" href="{% url 'cbt:admin_exam_list' %}"><div class="ix">05</div>
+        <div class="v counter" data-target="{{ total_exams }}">0</div><div class="l">Exams</div><div class="h">Set on the CBT</div></a>
+    {% endif %}
+  </section>
+
+  <div class="cm-cols">
+    <div class="cm-stack">
+
+      <!-- Exams timeline -->
+      <section class="cm-card">
+        <div class="cm-card-h">
+          <h3>{% if role == 'teacher' %}My upcoming exams{% else %}Latest exams{% endif %}</h3>
+          <a class="cm-more" href="{% url 'cbt:admin_exam_list' %}">All exams <i class="bi bi-arrow-right"></i></a>
+        </div>
+        {% if role == 'teacher' %}{% with exams=upcoming_exams %}{% include "dashboard/_staff_home_exams.html" %}{% endwith %}
+        {% else %}{% with exams=recent_exams %}{% include "dashboard/_staff_home_exams.html" %}{% endwith %}{% endif %}
+      </section>
+
+      <!-- New on the register / my classes -->
+      <section class="cm-card">
+        <div class="cm-card-h"><h3>{% if role == 'teacher' %}What I teach{% else %}New on the register{% endif %}</h3>
+          {% if role != 'teacher' %}<a class="cm-more" href="{% url 'users:all_students' %}">All students <i class="bi bi-arrow-right"></i></a>{% endif %}
+        </div>
+        {% if role == 'teacher' %}
+          {% if assignments %}
+          <ul class="cm-facts">
+            {% for a in assignments %}<li><span>{{ a.subject.name }}</span><span style="color:#fff;font-weight:600">{{ a.school_class.name }}</span></li>{% endfor %}
+          </ul>
+          {% else %}<div class="cm-empty">No subjects have been assigned to you yet. The school administrator assigns them.</div>{% endif %}
+        {% else %}
+        <div class="cm-reg">
+          <div>
+            <h4>Students</h4>
+            {% if recent_students %}<ol>
+              {% for s in recent_students %}<li><span class="cm-ini">{{ s.full_name|first|upper }}</span>
+                <div class="cm-who2"><div class="n">{{ s.full_name }}</div>
+                <div class="s">{{ s.class_assigned|default:"No class" }} &middot; {{ s.admission_number }}</div></div></li>{% endfor %}
+            </ol>{% else %}<div class="cm-empty">No students yet. <a href="{% url 'users:register_student' %}">Register one</a></div>{% endif %}
+          </div>
+          <div class="red">
+            <h4>Staff</h4>
+            {% if recent_staff %}<ol>
+              {% for st in recent_staff %}<li><span class="cm-ini">{{ st.full_name|default:st.user.username|first|upper }}</span>
+                <div class="cm-who2"><div class="n">{{ st.full_name|default:st.user.username }}</div>
+                <div class="s">{{ st.get_role_display|default:"Staff" }}</div></div></li>{% endfor %}
+            </ol>{% else %}<div class="cm-empty">No staff yet. <a href="{% url 'users:create_staff' %}">Add one</a></div>{% endif %}
+          </div>
+        </div>
+        {% endif %}
+      </section>
+    </div>
+
+    <div class="cm-stack">
+      <!-- Shortcuts -->
+      <section class="cm-card">
+        <div class="cm-card-h"><h3>Shortcuts</h3></div>
+        <nav class="cm-links">
+          {% if role == 'teacher' %}
+          <a class="cm-link" href="{% url 'teaching:home' %}"><span class="ic"><i class="bi bi-person-workspace"></i></span>
+            <span class="tx"><b>My teaching</b><small>Lessons, plans and classes</small></span><i class="bi bi-chevron-right go"></i></a>
+          <a class="cm-link" href="{% url 'results:manual_score_entry' %}"><span class="ic"><i class="bi bi-pencil-square"></i></span>
+            <span class="tx"><b>Enter scores</b><small>CA and exam marks</small></span><i class="bi bi-chevron-right go"></i></a>
+          <a class="cm-link" href="{% url 'classroom:teacher_courses' %}"><span class="ic"><i class="bi bi-easel2-fill"></i></span>
+            <span class="tx"><b>My courses</b><small>Materials and assignments</small></span><i class="bi bi-chevron-right go"></i></a>
+          <a class="cm-link" href="{% url 'cbt:cbt_create_exam' %}"><span class="ic"><i class="bi bi-plus-circle-fill"></i></span>
+            <span class="tx"><b>New CBT exam</b><small>Set a test or exam</small></span><i class="bi bi-chevron-right go"></i></a>
+          <a class="cm-link" href="{% url 'cbt:bank' %}"><span class="ic"><i class="bi bi-collection-fill"></i></span>
+            <span class="tx"><b>Question bank</b><small>Reuse your questions</small></span><i class="bi bi-chevron-right go"></i></a>
+          <a class="cm-link" href="{% url 'teaching:tasks' %}"><span class="ic"><i class="bi bi-check2-square"></i></span>
+            <span class="tx"><b>My tasks</b><small>What needs doing</small></span><i class="bi bi-chevron-right go"></i></a>
+          {% else %}
+          <a class="cm-link" href="{% url 'users:register_student' %}"><span class="ic"><i class="bi bi-person-plus-fill"></i></span>
+            <span class="tx"><b>Register a student</b><small>Add to a class</small></span><i class="bi bi-chevron-right go"></i></a>
+          <a class="cm-link" href="{% url 'users:create_staff' %}"><span class="ic"><i class="bi bi-person-badge-fill"></i></span>
+            <span class="tx"><b>Add staff</b><small>Teachers and support staff</small></span><i class="bi bi-chevron-right go"></i></a>
+          <a class="cm-link" href="{% url 'results:term_results' %}"><span class="ic"><i class="bi bi-file-earmark-text-fill"></i></span>
+            <span class="tx"><b>Report sheets</b><small>A student's term result</small></span><i class="bi bi-chevron-right go"></i></a>
+          <a class="cm-link" href="{% url 'results:batch_results' %}"><span class="ic"><i class="bi bi-printer-fill"></i></span>
+            <span class="tx"><b>Print a class</b><small>Every report sheet in a class</small></span><i class="bi bi-chevron-right go"></i></a>
+          <a class="cm-link" href="{% url 'cbt:cbt_create_exam' %}"><span class="ic"><i class="bi bi-plus-circle-fill"></i></span>
+            <span class="tx"><b>New CBT exam</b><small>Set a test or exam</small></span><i class="bi bi-chevron-right go"></i></a>
+          <a class="cm-link" href="{% url 'cbt:bulk_question_upload' %}"><span class="ic"><i class="bi bi-upload"></i></span>
+            <span class="tx"><b>Upload questions</b><small>From a spreadsheet</small></span><i class="bi bi-chevron-right go"></i></a>
+          {% endif %}
+        </nav>
+      </section>
+
+      <!-- At a glance -->
+      <section class="cm-card">
+        <div class="cm-card-h"><h3>At a glance</h3></div>
+        <ul class="cm-facts">
+          <li><span>Students per class</span><b>{% if total_classes %}{% widthratio total_students total_classes 1 %}{% else %}&ndash;{% endif %}</b></li>
+          <li><span>Students per staff member</span><b>{% if total_staff %}{% widthratio total_students total_staff 1 %}{% else %}&ndash;{% endif %}</b></li>
+          <li><span>Subjects on the curriculum</span><b>{{ total_subjects }}</b></li>
+          <li><span>Portal accounts</span><b>{{ total_users }}</b></li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const h = new Date().getHours();
+  const g = document.getElementById('cmGreet');
+  if (g) g.textContent = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  const io = new IntersectionObserver(entries => entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    const el = e.target, target = parseInt(el.dataset.target, 10) || 0, t0 = performance.now();
+    const step = now => {
+      const p = Math.min((now - t0) / 800, 1);
+      el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))).toLocaleString();
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    io.unobserve(el);
+  }), {threshold: .25});
+  document.querySelectorAll('.cm-home .counter').forEach(c => io.observe(c));
+});
+</script>

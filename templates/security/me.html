@@ -1,0 +1,26 @@
+{% extends base %}
+{% block title %}Sign-in &amp; security{% endblock %}
+{% block content %}
+{% include "finance/_fin_styles.html" %}
+<div class="fin-head"><div>
+  <div class="fin-eyebrow">Your account</div>
+  <h1 class="fin-title">Sign-in &amp; <em>security</em></h1>
+  <p class="fin-sub">Your password, the devices you use and where you are signed in.</p>
+</div></div>
+<div class="fin-grid">
+  <div>
+    <div class="panel"><div class="panel-h"><h3><i class="bi bi-key"></i> Password</h3></div><div class="panel-b">
+      <p>Last changed {{ pw_changed|date:"j M Y" }}{% if cfg.expiry_days %} — your school asks for a new one every {{ cfg.expiry_days }} days{% endif %}.</p>
+      {% if request.tenant %}<p style="margin-top:.6rem"><a class="fin-btn fin-btn-sm" href="/change-password/">Change password</a></p>{% endif %}
+    </div></div>
+  </div>
+  <div>
+    <div class="panel"><div class="panel-h"><h3><i class="bi bi-laptop"></i> Signed in now</h3><a class="fin-btn fin-btn-sm" href="{% url 'security:sessions' %}">Manage</a></div>
+      <table class="tbl">{% for s in sessions %}<tr><td class="name">{{ s.user_agent|default:"Unknown browser"|truncatechars:60 }}</td><td>{{ s.ip|default:"" }}</td><td>{% if s.session_key == current %}<span class="chip green">This device</span>{% else %}{{ s.last_seen|timesince }} ago{% endif %}</td></tr>{% empty %}<tr><td class="hint">No sessions recorded yet.</td></tr>{% endfor %}</table>
+    </div>
+    <div class="panel"><div class="panel-h"><h3><i class="bi bi-clock-history"></i> Recent sign-in activity</h3></div>
+      <table class="tbl">{% for e in recent %}<tr><td>{{ e.at|date:"j M H:i" }}</td><td>{{ e.summary }}</td><td class="hint">{{ e.ip|default:"" }}</td></tr>{% empty %}<tr><td class="hint">Nothing yet.</td></tr>{% endfor %}</table>
+    </div>
+  </div>
+</div>
+{% endblock %}

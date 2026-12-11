@@ -1,0 +1,29 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Staff attendance{% endblock %}
+{% block content %}
+{% include "finance/_fin_styles.html" %}
+<div class="fin-head"><div>
+  <div class="fin-eyebrow">Staff</div>
+  <h1 class="fin-title">Staff <em>attendance</em></h1>
+  <p class="fin-sub">{{ day|date:"l j F Y" }} — from reception clock-ins, with approved leave shown as leave.</p>
+</div><form method="get" style="display:flex;gap:.5rem"><input type="date" name="date" value="{{ day|date:'Y-m-d' }}" onchange="this.form.submit()" style="padding:.55rem .8rem;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid var(--rim2);color:var(--white);font:inherit">
+  <a class="fin-btn" href="{% url 'safety:staff_leave' %}"><i class="bi bi-calendar-plus"></i> Leave</a></form></div>
+{% if closed %}<div class="panel"><div class="panel-b"><span class="chip">School closed — weekend or public holiday</span></div></div>{% endif %}
+<div class="fin-stats">
+  <div class="fin-stat"><small>In</small><b style="color:var(--green)">{{ counts.present|default:0|add:counts.late|default:0 }}</b>{% if counts.late %}<span class="hint">{{ counts.late }} late</span>{% endif %}</div>
+  <div class="fin-stat"><small>On leave</small><b style="color:#60a5fa">{{ counts.leave|default:0 }}</b></div>
+  <div class="fin-stat"><small>Absent</small><b style="color:{% if counts.absent %}var(--red){% else %}var(--green){% endif %}">{{ counts.absent|default:0 }}</b></div>
+</div>
+<div class="fin-grid">
+  <div class="panel"><div class="panel-h"><h3><i class="bi bi-calendar-day"></i> {{ day|date:"j M" }}</h3></div><div style="overflow-x:auto"><table class="tbl"><tbody>
+    {% for r in rows %}<tr><td><b>{{ r.staff.full_name }}</b><br><span class="hint">{{ r.staff.get_role_display }}</span></td>
+      <td>{% if r.state == 'present' %}<span class="chip green">in {{ r.arrived|time:"H:i" }}</span>{% elif r.state == 'late' %}<span class="chip amber">late {{ r.arrived|time:"H:i" }}</span>{% elif r.state == 'leave' %}<span class="chip" style="color:#60a5fa;border-color:rgba(96,165,250,.4)">{{ r.leave.get_leave_type_display|lower }}</span>{% elif r.state == 'absent' %}<span class="chip red">absent</span>{% else %}<span class="hint">—</span>{% endif %}</td></tr>
+    {% empty %}<tr><td class="hint" style="padding:1rem">No staff yet.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="panel"><div class="panel-h"><h3><i class="bi bi-calendar-month"></i> {{ first|date:"F Y" }} so far</h3><span class="hint">{{ school_days }} school days</span></div><div style="overflow-x:auto"><table class="tbl">
+    <thead><tr><th>Staff</th><th style="text-align:right">In</th><th style="text-align:right">Leave</th><th style="text-align:right">Absent</th><th style="text-align:right">Rate</th></tr></thead><tbody>
+    {% for r in month %}<tr><td>{{ r.staff.full_name }}</td><td style="text-align:right">{{ r.present }}</td><td style="text-align:right">{{ r.leave }}</td>
+      <td style="text-align:right;color:{% if r.absent %}var(--red){% else %}inherit{% endif %}">{{ r.absent }}</td><td style="text-align:right" class="money">{% if r.rate is not None %}{{ r.rate }}%{% else %}—{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div>
+    <p class="hint" style="padding:.6rem 1rem 1rem">Rate leaves out days on approved leave. Weekends and public holidays are not school days.</p></div>
+</div>
+{% endblock %}

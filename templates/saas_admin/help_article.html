@@ -1,0 +1,12 @@
+{% extends base %}
+{% block title %}{{ a.title }}{% endblock %}
+{% block content %}
+{% if inside %}{% include "finance/_fin_styles.html" %}<div class="fin-head"><div><div class="fin-eyebrow"><a href="{% url 'school_tools:help' %}">Help centre</a> · {{ a.category }}</div><h1 class="fin-title"><em>{{ a.title }}</em></h1>{% if a.summary %}<p class="fin-sub">{{ a.summary }}</p>{% endif %}</div></div>
+<div class="fin-grid"><div class="panel"><div class="panel-b art">{{ body|safe }}
+  <form method="post" style="margin-top:1.4rem;display:flex;gap:.4rem;align-items:center">{% csrf_token %}<span class="hint">Was this helpful?</span><button class="fin-btn fin-btn-sm" type="submit" name="helpful" value="yes">Yes</button><button class="fin-btn fin-btn-sm" type="submit" name="helpful" value="no">No</button></form>
+</div></div>
+<div class="panel"><div class="panel-h"><h3>Related</h3></div><div class="panel-b">{% for r in related %}<p style="margin:.2rem 0"><a href="{% url 'school_tools:help_article' r.slug %}">{{ r.title }}</a></p>{% empty %}<p class="hint">—</p>{% endfor %}</div></div></div>
+{% else %}<p class="hint"><a href="{% url 'school_tools:help' %}">Help centre</a> · {{ a.category }}</p><h1>{{ a.title }}</h1>{% if a.summary %}<p class="sub">{{ a.summary }}</p>{% endif %}
+<div class="card art">{{ body|safe }}</div>
+{% if related %}<div class="card"><b>Related</b>{% for r in related %}<p style="margin:.2rem 0"><a href="{% url 'school_tools:help_article' r.slug %}">{{ r.title }}</a></p>{% endfor %}</div>{% endif %}{% endif %}
+{% endblock %}
