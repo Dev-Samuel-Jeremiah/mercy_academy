@@ -38,6 +38,11 @@ SCHOOL_NAME = config('SCHOOL_NAME', default='City of Mercy Christian Academy')
 # than one (e.g. a copy taken from the old multi-school platform).
 SCHOOL_CODE = config('SCHOOL_CODE', default='')
 
+# The wkhtmltopdf program used for PDF report cards and receipts (found on the PATH,
+# e.g. /usr/bin or /usr/local/bin; set WKHTMLTOPDF to override)
+import shutil as _shutil
+WKHTMLTOPDF = config('WKHTMLTOPDF', default='') or _shutil.which('wkhtmltopdf') or '/usr/bin/wkhtmltopdf'
+
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',

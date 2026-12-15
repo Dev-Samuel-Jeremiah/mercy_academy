@@ -1,4 +1,5 @@
 from users.models import ENROLLED_STATUSES
+from django.conf import settings
 import json
 from users.support import report_awards
 from users.attendance import report_card_days
@@ -214,7 +215,7 @@ def _build_pdf_response(request, template, context, filename):
         'margin-left':              '5mm',
         'margin-right':             '5mm',
     }
-    config  = pdfkit.configuration(wkhtmltopdf='/usr/bin/wkhtmltopdf')
+    config  = pdfkit.configuration(wkhtmltopdf=settings.WKHTMLTOPDF)
     html    = render(request, template, pdf_context).content.decode()
     try:
         pdf  = pdfkit.from_string(html, False, options=options, configuration=config)

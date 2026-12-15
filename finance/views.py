@@ -1,6 +1,7 @@
 """
 finance/views.py — WDA Finance ERP  (thin views, fat service layer)
 """
+from django.conf import settings
 import json
 from decimal import Decimal, InvalidOperation
 from datetime import date
@@ -434,7 +435,7 @@ def receipt_txn(request, txn_id):
             import pdfkit
             html    = render_to_string("finance/receipt_pdf.html", ctx, request=request)
             options = {"enable-local-file-access":None,"quiet":""}
-            config  = pdfkit.configuration(wkhtmltopdf="/usr/bin/wkhtmltopdf")
+            config  = pdfkit.configuration(wkhtmltopdf=settings.WKHTMLTOPDF)
             pdf     = pdfkit.from_string(html, False, options=options, configuration=config)
             resp    = HttpResponse(pdf, content_type="application/pdf")
             resp["Content-Disposition"] = f'attachment; filename="Receipt_{txn.reference}.pdf"'

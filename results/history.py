@@ -4,6 +4,7 @@ results/history.py
 A class's report cards as one download, a student's progress across terms,
 families asking for a result to be checked, and multi-year transcripts.
 """
+from django.conf import settings
 import io
 import zipfile
 from collections import OrderedDict, defaultdict
@@ -33,7 +34,7 @@ def html_to_pdf(html):
     options = {'enable-local-file-access': None, 'quiet': '', 'print-media-type': None, 'page-size': 'A4',
                'margin-top': '5mm', 'margin-bottom': '5mm', 'margin-left': '5mm', 'margin-right': '5mm'}
     return pdfkit.from_string(html, False, options=options,
-                              configuration=pdfkit.configuration(wkhtmltopdf='/usr/bin/wkhtmltopdf'))
+                              configuration=pdfkit.configuration(wkhtmltopdf=settings.WKHTMLTOPDF))
 
 
 def request_bundle(school_class, term, user, published_only=False):
