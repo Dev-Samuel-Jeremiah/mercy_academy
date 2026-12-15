@@ -1248,7 +1248,7 @@ def manage_classes(request):
     form = ClassForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         grade_name = form.cleaned_data['name']
-        if Class.objects.filter(name=grade_name).exists():
+        if Class.objects.filter(name__iexact=grade_name).exists():
             messages.warning(request, f"{grade_name} already exists.")
         else:
             form.save()

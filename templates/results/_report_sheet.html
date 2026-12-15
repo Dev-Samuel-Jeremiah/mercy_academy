@@ -10,6 +10,12 @@
     -webkit-print-color-adjust:exact;print-color-adjust:exact;page-break-inside:avoid}
   .rs-sheet{background:#fff;border:2px solid #f5a524;border-radius:12px;padding:10px 12px 8px;color:#000;
     font-family:Roboto,"Helvetica Neue",Arial,"DejaVu Sans",sans-serif;font-size:10.5px;line-height:1.25}
+  /* Reset: the portal's dark theme gives every td/th pale grey, small uppercase text and padding.
+     :where() keeps this reset weaker than every .rs-* rule below, but stronger than the theme. */
+  :where(.rs-sheet) table{width:100%;border-collapse:collapse;font-size:inherit;color:inherit;background:transparent;margin:0}
+  :where(.rs-sheet) :is(td,th){color:#000;font-size:10.5px;font-weight:400;letter-spacing:normal;text-transform:none;
+    text-align:left;line-height:1.25;background:transparent;border:0;box-shadow:none}
+  :where(.rs-sheet) :is(div,span,b,a){color:inherit;letter-spacing:normal}
   .rs-sheet table{width:100%;border-collapse:collapse}
   .rs-sheet td,.rs-sheet th{padding:1px 3px;vertical-align:middle}
   .rs-grid td,.rs-grid th{border:1px solid #222}

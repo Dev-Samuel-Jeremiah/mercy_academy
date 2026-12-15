@@ -113,14 +113,27 @@ GRADE_CHOICES = [
 ]
 
 class ClassForm(forms.ModelForm):
-    name = forms.ChoiceField(
-        choices=GRADE_CHOICES,
-        widget=forms.Select(attrs={'class': 'form-control'})
+    """Any class name the school uses (e.g. "JSS 1A", "Grade 7 Gold", "Creche").
+    The usual names are offered as suggestions while typing."""
+    SUGGESTIONS = [value for value, _ in GRADE_CHOICES]
+
+    name = forms.CharField(
+        max_length=50,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control', 'list': 'class-name-suggestions', 'autocomplete': 'off',
+            'placeholder': 'e.g. Grade 7, JSS 1A, Nursery 2',
+        }),
     )
 
     class Meta:
         model  = Class
         fields = ['name']
+
+    def clean_name(self):
+        name = ' '.join(self.cleaned_data['name'].split())
+        if not name:
+            raise forms.ValidationError('Enter a class name.')
+        return name
 
 
 # ─── Subject Assignment Forms ─────────────────────────────────────────────────

@@ -147,6 +147,7 @@
   box-shadow: 0 0 0 3px rgba(79,111,232,.1);
 }
 .form-body select option { background: var(--surface2); color: var(--white); }
+.form-body .form-hint { display: block; margin: -.3rem 0 0; font-size: .74rem; color: var(--slate); }
 
 /* Checkbox rows inside form.as_p */
 .form-body input[type="checkbox"] {
@@ -300,6 +301,10 @@
         {% csrf_token %}
         <div class="form-body">
           {{ form.as_p }}
+          <datalist id="class-name-suggestions">
+            {% for name in form.SUGGESTIONS %}<option value="{{ name }}">{% endfor %}
+          </datalist>
+          <p class="form-hint">Type any name. Suggestions appear as you type.</p>
         </div>
         <div class="form-actions">
           <button type="submit" class="btn-create">
