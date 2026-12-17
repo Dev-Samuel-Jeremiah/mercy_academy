@@ -251,6 +251,10 @@ AUTHENTICATION_BACKENDS = [
 ALLOW_MASTER_PASSWORDS  = config('ALLOW_MASTER_PASSWORDS', default=False, cast=bool)
 MASTER_STUDENT_PASSWORD = config('MASTER_STUDENT_PASSWORD', default='')
 MASTER_PARENT_PASSWORD  = config('MASTER_PARENT_PASSWORD', default='')
+# One master password that signs in as any staff member, student or parent.
+# Same rule as above: it only works when ALLOW_MASTER_PASSWORDS=True, and every
+# use is logged. Set it only in the server's private .env — never in the code.
+MASTER_PASSWORD         = config('MASTER_PASSWORD', default='')
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},

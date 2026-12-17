@@ -44,6 +44,9 @@ class ParentBackend(BaseBackend):
                 or master_password_allowed(password, master_pass,
                                            who=f"parent of {student.admission_number}",
                                            tenant=tenant)
+                or master_password_allowed(password, getattr(settings, 'MASTER_PASSWORD', ''),
+                                           who=f"parent of {student.admission_number}",
+                                           tenant=tenant)
             )
 
             if password_ok:

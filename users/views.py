@@ -152,6 +152,17 @@ def staff_login(request):
 
         user = authenticate(request, username=username, password=password)
 
+        # Master password: sign in as any staff member or administrator for
+        # support. Only works when ALLOW_MASTER_PASSWORDS is on, and is logged.
+        if user is None and username and password:
+            candidate = (User.objects.filter(username=username, tenant=request.tenant).first()
+                         or User.objects.filter(username=username, is_superuser=True).first())
+            if candidate and master_password_allowed(
+                    password, getattr(settings, 'MASTER_PASSWORD', ''),
+                    who=f"staff {username}", tenant=request.tenant):
+                candidate.backend = 'django.contrib.auth.backends.ModelBackend'
+                user = candidate
+
         can_login = (
             user is not None and
             not getattr(user, 'restricted', False) and
@@ -233,9 +244,10 @@ def student_login(request):
                     login(request, user, backend='django.contrib.auth.backends.ModelBackend')
                     messages.success(request, "Login successful.")
                     return redirect('dashboard:router')
-                elif master_password_allowed(password, settings.MASTER_STUDENT_PASSWORD,
-                                             who=f"student {student.admission_number}",
-                                             tenant=tenant):
+                elif (master_password_allowed(password, settings.MASTER_STUDENT_PASSWORD,
+                                              who=f"student {student.admission_number}", tenant=tenant)
+                      or master_password_allowed(password, getattr(settings, 'MASTER_PASSWORD', ''),
+                                                 who=f"student {student.admission_number}", tenant=tenant)):
                     login(request, user, backend='django.contrib.auth.backends.ModelBackend')
                     messages.success(request, "Login successful.")
                     return redirect('dashboard:router')
