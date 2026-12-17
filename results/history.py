@@ -62,7 +62,10 @@ def build_bundle(bundle_id):
     set_urlconf(None)      # report cards link to school pages; use the main URL conf
     try:
         settings_obj = _get_result_settings(bundle.tenant)
-        students = Student.objects.filter(tenant_id=bundle.tenant_id, class_assigned=bundle.school_class,
+        # Everyone with results in this class that term, including those promoted since.
+        had_results = TermResult.objects.filter(tenant_id=bundle.tenant_id, class_assigned=bundle.school_class,
+                                                term=bundle.term).values('student')
+        students = Student.objects.filter(tenant_id=bundle.tenant_id, id__in=had_results,
                                           status__in=ENROLLED_STATUSES).order_by('full_name')
         buf, n = io.BytesIO(), 0
         with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:

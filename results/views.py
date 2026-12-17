@@ -9,6 +9,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -130,7 +131,7 @@ def _enrich_results(results, grading_list, remark_dict):
 
 
 
-def _compute_subject_averages(results, student, term, session):
+def _compute_subject_averages(results, student, term, session, class_obj=None):
     """
     For each TermResult in *results*, attach two attributes:
       .subject_avg  — class average total score for that subject this term
@@ -143,7 +144,7 @@ def _compute_subject_averages(results, student, term, session):
     if not results:
         return
 
-    class_obj   = student.class_assigned
+    class_obj   = class_obj or student.class_assigned
     subject_ids = [r.subject_id for r in results]
 
     # For each subject: average total_score across all offering students in the class
@@ -240,14 +241,37 @@ def _verify_qr(student, ref):
     return 'data:image/png;base64,' + base64.b64encode(qr_png_bytes(url)).decode()
 
 
+def _class_for_term(student, term, session):
+    """The class the student's results for this term were recorded in; their current class if none."""
+    from django.db.models import Count
+    row = (TermResult.objects.filter(student=student, term=term, session=session)
+           .values('class_assigned').annotate(n=Count('id')).order_by('-n').first())
+    if row and row['class_assigned'] and row['class_assigned'] != student.class_assigned_id:
+        return Class.objects.filter(pk=row['class_assigned']).first() or student.class_assigned
+    return student.class_assigned
+
+
+def _number_in_class(student, school_class, term, session):
+    """This term: the class roll now. A past term: how many had results in that class then."""
+    if school_class is None:
+        return 0
+    if term.is_active:
+        return Student.objects.filter(status__in=ENROLLED_STATUSES, class_assigned=school_class).count()
+    return (TermResult.objects.filter(class_assigned=school_class, term=term, session=session)
+            .values('student').distinct().count())
+
+
 def _result_context_for_student(student, term, session, published_only=False):
     """
     Build the shared result context dict used by the admin term_results view,
     parent_result_detail, and student_result_detail.
     Keeps the three views DRY.
     """
+    # A past term is shown against the class the student was in that term
+    # (they may have been promoted since), not the class they are in now.
+    school_class = _class_for_term(student, term, session)
     assigned_subject_ids = ClassSubject.objects.filter(
-        school_class=student.class_assigned
+        school_class=school_class
     ).values_list('subject_id', flat=True)
 
     # Fetch all results then EXCLUDE not-offering subjects entirely.
@@ -275,11 +299,11 @@ def _result_context_for_student(student, term, session, published_only=False):
         )
     }
     _enrich_results(results, grading_list, remark_dict)
-    _compute_subject_averages(results, student, term, session)
+    _compute_subject_averages(results, student, term, session, school_class)
 
     from .analysis import class_positions, ordinal, subject_positions, whole
-    positions, _ = class_positions(student.class_assigned, term, session) if student.class_assigned else ({}, {})
-    subject_pos = subject_positions(student.class_assigned, term, session) if student.class_assigned else {}
+    positions, _ = class_positions(school_class, term, session) if school_class else ({}, {})
+    subject_pos = subject_positions(school_class, term, session) if school_class else {}
     for r in results:
         r.subject_position = ordinal(subject_pos.get((student.id, r.subject_id)))
 
@@ -312,8 +336,9 @@ def _result_context_for_student(student, term, session, published_only=False):
         'head_teacher_signature': _head_teacher_signature(),
         'gender':                student.gender,
         'age':                   student.age,
-        'class_age_avg':         _class_age_avg(student.class_assigned),
-        'no_in_class':           Student.objects.filter(status__in=ENROLLED_STATUSES, class_assigned=student.class_assigned).count(),
+        'class_age_avg':         _class_age_avg(school_class),
+        'no_in_class':           _number_in_class(student, school_class, term, session),
+        'term_class':            school_class,
         'awards':                report_awards(student, term, session),
         'total_obtained':        total_obtained,
         'total_obtainable':      total_obtainable,
@@ -364,6 +389,7 @@ def term_results(request):
     term    = get_active_term()
 
     student               = None
+    school_class          = None
     class_teacher_remark  = ''
     hos_remark            = ''
     class_age_avg         = None
@@ -411,7 +437,11 @@ def term_results(request):
             class_obj           = Class.objects.get(id=selected_class)
             selected_class_name = class_obj.name
             results             = results.filter(class_assigned_id=selected_class)
-            students            = students.filter(class_assigned_id=selected_class)
+            # Also list those who had results in this class that term, though promoted since.
+            students            = students.filter(
+                Q(class_assigned_id=selected_class)
+                | Q(id__in=TermResult.objects.filter(class_assigned_id=selected_class, term=term, session=session)
+                    .values('student'))).distinct()
         except Class.DoesNotExist:
             pass
 
@@ -419,9 +449,10 @@ def term_results(request):
     if selected_student and term and session:
         student               = get_object_or_404(Student, id=selected_student)
         selected_student_name = student.full_name
+        school_class          = _class_for_term(student, term, session)
 
         assigned_subject_ids = ClassSubject.objects.filter(
-            school_class=student.class_assigned
+            school_class=school_class
         ).values_list('subject_id', flat=True)
 
         results = results.filter(
@@ -448,8 +479,8 @@ def term_results(request):
         # Student info
         age           = student.age
         gender        = student.gender
-        no_in_class   = Student.objects.filter(status__in=ENROLLED_STATUSES, class_assigned=student.class_assigned).count()
-        class_age_avg = _class_age_avg(student.class_assigned)
+        no_in_class   = _number_in_class(student, school_class, term, session)
+        class_age_avg = _class_age_avg(school_class)
 
         # Enrich results
         grading_list = _get_grading_list()
@@ -461,7 +492,7 @@ def term_results(request):
         }
         results = [r for r in list(results) if not getattr(r, 'is_not_offering', False)]
         _enrich_results(results, grading_list, remark_dict)
-        _compute_subject_averages(results, student, term, session)
+        _compute_subject_averages(results, student, term, session, school_class)
 
         total_obtained    = int(round(sum(r.total_score for r in results)))
         total_obtainable  = len(results) * 100
@@ -501,6 +532,7 @@ def term_results(request):
         'gender':                gender,
         'class_age_avg':         class_age_avg,
         'no_in_class':           no_in_class,
+        'term_class':            school_class,
         'awards':                report_awards(student, term, session),
         'total_obtained':        total_obtained,
         'total_obtainable':      total_obtainable,

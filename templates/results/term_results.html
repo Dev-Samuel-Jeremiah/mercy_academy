@@ -997,7 +997,7 @@ body {
 
         <div class="info-band-cell">
           <div class="info-band-cell-label">Class</div>
-          <div class="info-band-cell-value">{{ student.class_assigned.name }}</div>
+          <div class="info-band-cell-value">{{ term_class.name|default:student.class_assigned.name }}</div>
         </div>
         <div class="info-band-cell">
           <div class="info-band-cell-label">Term</div>

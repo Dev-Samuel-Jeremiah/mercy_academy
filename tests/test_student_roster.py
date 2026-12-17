@@ -303,6 +303,39 @@ class PageTests(RosterBase):
                      '/students/all/'):
             self.assertEqual(self._get(path).status_code, 200, path)
 
+    def test_form_teachers_for_several_classes_saved_at_once(self):
+        jss1b, jss1c = make_class(self.school, 'JSS 1B'), make_class(self.school, 'JSS 1C')
+        from users.models import Staff
+        make_teacher(self.school, username='t1', full_name='Mary Daniel')
+        make_teacher(self.school, username='t2', full_name='John Musa')
+        mary, john = Staff.objects.get(full_name='Mary Daniel'), Staff.objects.get(full_name='John Musa')
+        other = make_school('beta')
+        foreign = make_class(other, 'JSS 1A')
+        set_current_tenant(self.school)
+        self.client.force_login(self.admin)
+        data = {'action': 'many', 'pick': [self.jss1.id, jss1b.id, foreign.id],
+                f'level_{self.jss1.id}': 'JSS 1', f'arm_{self.jss1.id}': 'A', f'teacher_{self.jss1.id}': mary.id,
+                f'level_{jss1b.id}': 'JSS 1', f'arm_{jss1b.id}': 'B', f'teacher_{jss1b.id}': john.id,
+                f'level_{jss1c.id}': 'JSS 1', f'arm_{jss1c.id}': 'C', f'teacher_{jss1c.id}': john.id,
+                f'teacher_{foreign.id}': mary.id}
+        self.assertEqual(self._post('/classes/arms/', data).status_code, 302)
+        for c in (self.jss1, jss1b, jss1c):
+            c.refresh_from_db()
+        self.assertEqual((self.jss1.form_teacher, jss1b.form_teacher, jss1c.form_teacher), (mary, john, None))
+        self.assertEqual((jss1b.level, jss1b.arm), ('JSS 1', 'B'))
+        set_current_tenant(other)
+        foreign.refresh_from_db()
+        self.assertIsNone(foreign.form_teacher)                     # another school's class is untouched
+        set_current_tenant(self.school)
+        # one card's own Save button saves that card only, ticked or not
+        self._post('/classes/arms/', dict(data, only=jss1c.id, pick=[]))
+        jss1c.refresh_from_db(); self.jss1.refresh_from_db()
+        self.assertEqual(jss1c.form_teacher, john)
+        # nothing ticked: nothing saved
+        self._post('/classes/arms/', dict(data, pick=[], **{f'teacher_{self.jss1.id}': ''}))
+        self.jss1.refresh_from_db()
+        self.assertEqual(self.jss1.form_teacher, mary)
+
     def test_the_register_lists_enrolled_students_only(self):
         gone = make_student(self.school, 'STU009', full_name='Gone', school_class=self.jss1)
         change_status(gone, 'Withdrawn', reason='Moved')

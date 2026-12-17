@@ -58,6 +58,22 @@ def class_arms(request):
                 cls.form_teacher = Staff.objects.filter(pk=request.POST.get('form_teacher') or 0).first()
                 cls.save(update_fields=['level', 'arm', 'form_teacher'])
                 messages.success(request, f'{cls.name} saved.')
+            elif action == 'many':
+                # One card's Save button sends only=<id>; "Save selected" sends every ticked card.
+                only = request.POST.get('only')
+                ids = [only] if only else request.POST.getlist('pick')
+                saved = []
+                for cls in Class.objects.filter(pk__in=[i for i in ids if str(i).isdigit()]).order_by('name'):
+                    cls.level = (request.POST.get(f'level_{cls.pk}') or '').strip()[:40]
+                    cls.arm = (request.POST.get(f'arm_{cls.pk}') or '').strip()[:10]
+                    cls.form_teacher = Staff.objects.filter(pk=request.POST.get(f'teacher_{cls.pk}') or 0).first()
+                    cls.save(update_fields=['level', 'arm', 'form_teacher'])
+                    saved.append(cls.name)
+                if saved:
+                    messages.success(request, f'Saved {len(saved)} class{"es" if len(saved) > 1 else ""}: '
+                                              + ', '.join(saved) + '.')
+                else:
+                    messages.error(request, 'Tick at least one class to save.')
         except roster.RosterError as problem:
             messages.error(request, str(problem))
         return redirect('users:class_arms')

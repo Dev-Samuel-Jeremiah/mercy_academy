@@ -88,7 +88,7 @@
     <td class="rs-box">
       <table><tr><td class="rs-bar">Other Details</td></tr></table>
       <table class="rs-kv" style="margin-top:6px">
-        <tr><td class="k" style="width:55%">Class:</td><td>{{ c.student.class_assigned.name|default:"-"|upper }}</td></tr>
+        <tr><td class="k" style="width:55%">Class:</td><td>{{ c.term_class.name|default:"-"|upper }}</td></tr>
         <tr><td class="k">Number in Class:</td><td>{{ c.no_in_class }}</td></tr>
         <tr><td class="k">Next Term Begins</td><td>{{ c.next_term_begins|date:"Y-m-d"|default:"-" }}</td></tr>
         <tr><td class="k">Next Term Ends:</td><td>{{ c.next_term_ends|date:"Y-m-d"|default:"-" }}</td></tr>

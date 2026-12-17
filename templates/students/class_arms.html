@@ -15,6 +15,14 @@
   .arm input,.arm select{padding:.4rem .55rem;border-radius:8px;background:rgba(0,0,0,.28);border:1px solid var(--rim2);color:var(--white);font:inherit;font-size:.8rem;width:100%}
   .arm select{grid-column:1/-1}
   .arm button{grid-column:1/-1}
+  .arm .fields{display:grid;grid-template-columns:1fr 70px;gap:.4rem;margin-top:.6rem}
+  .arm.picked{border-color:var(--champagne-lt);background:rgba(255,215,0,.05)}
+  .pick{display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.78rem;color:var(--champagne-lt)}
+  .pick input{width:16px;height:16px;accent-color:#f5c518;cursor:pointer}
+  .bulkbar{position:sticky;top:.5rem;z-index:5;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;
+           padding:.7rem 1rem;margin-bottom:1rem;border-radius:14px;border:1px solid var(--rim2);
+           background:rgba(10,12,40,.92);backdrop-filter:blur(6px)}
+  .bulkbar .grow{flex:1}
 </style>
 <div class="fin-head">
   <div>
@@ -43,21 +51,32 @@
   </div>
 </div>
 
+{% if levels %}
+<form method="post" id="armsForm">{% csrf_token %}
+<input type="hidden" name="action" value="many">
+<div class="bulkbar">
+  <label class="pick"><input type="checkbox" id="pickAll"> Select all</label>
+  <span class="hint grow" id="pickCount">Tick classes, choose their form teachers, then save them together.</span>
+  <button class="fin-btn fin-btn-gold" type="submit" id="saveMany" disabled><i class="bi bi-check2-all"></i> Save selected</button>
+</div>
+{% endif %}
 {% for level, classes in levels %}
 <div class="lv">
   <div class="lv-h"><h3>{{ level }}</h3><span class="hint">{{ classes|length }} arm{{ classes|length|pluralize }}</span></div>
   <div class="arms">
     {% for c in classes %}
     <div class="arm">
-      <div class="arm-top"><b>{{ c.name }}</b><span class="count">{{ c.enrolled }}</span></div>
+      <div class="arm-top">
+        <label class="pick"><input type="checkbox" name="pick" value="{{ c.id }}"><b>{{ c.name }}</b></label>
+        <span class="count">{{ c.enrolled }}</span>
+      </div>
       <div class="hint">{% if c.form_teacher %}Form teacher: {{ c.form_teacher.full_name }}{% else %}No form teacher{% endif %}</div>
-      <form method="post">{% csrf_token %}
-        <input type="hidden" name="action" value="update"><input type="hidden" name="class_id" value="{{ c.id }}">
-        <input name="level" value="{{ c.level }}" placeholder="Level" maxlength="40">
-        <input name="arm" value="{{ c.arm }}" placeholder="Arm" maxlength="10">
-        <select name="form_teacher"><option value="">— form teacher —</option>{% for s in staff %}<option value="{{ s.id }}"{% if c.form_teacher_id == s.id %} selected{% endif %}>{{ s.full_name }}</option>{% endfor %}</select>
-        <button class="fin-btn fin-btn-sm" type="submit">Save</button>
-      </form>
+      <div class="fields">
+        <input name="level_{{ c.id }}" value="{{ c.level }}" placeholder="Level" maxlength="40">
+        <input name="arm_{{ c.id }}" value="{{ c.arm }}" placeholder="Arm" maxlength="10">
+        <select name="teacher_{{ c.id }}"><option value="">— form teacher —</option>{% for s in staff %}<option value="{{ s.id }}"{% if c.form_teacher_id == s.id %} selected{% endif %}>{{ s.full_name }}</option>{% endfor %}</select>
+        <button class="fin-btn fin-btn-sm" type="submit" name="only" value="{{ c.id }}">Save</button>
+      </div>
     </div>
     {% endfor %}
   </div>
@@ -65,4 +84,33 @@
 {% empty %}
 <div class="panel"><div class="empty"><i class="bi bi-building"></i><p>No classes yet. Add a level and its arms above.</p></div></div>
 {% endfor %}
+{% if levels %}</form>
+<script>
+(function () {
+  var form = document.getElementById('armsForm'), all = document.getElementById('pickAll'),
+      btn = document.getElementById('saveMany'), count = document.getElementById('pickCount'),
+      hint = count.textContent, boxes = form.querySelectorAll('input[name="pick"]');
+  function refresh() {
+    var n = 0;
+    boxes.forEach(function (b) { b.closest('.arm').classList.toggle('picked', b.checked); if (b.checked) n++; });
+    btn.disabled = !n;
+    btn.innerHTML = '<i class="bi bi-check2-all"></i> Save ' + (n ? n + ' selected' : 'selected');
+    count.textContent = n ? n + ' class' + (n > 1 ? 'es' : '') + ' ticked.' : hint;
+    all.checked = n && n === boxes.length; all.indeterminate = n > 0 && n < boxes.length;
+  }
+  boxes.forEach(function (b) { b.addEventListener('change', refresh); });
+  all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); refresh(); });
+  // Changing a card's teacher, level or arm ticks that card.
+  form.querySelectorAll('.fields input, .fields select').forEach(function (el) {
+    ['input', 'change'].forEach(function (ev) {
+      el.addEventListener(ev, function () { el.closest('.arm').querySelector('input[name="pick"]').checked = true; refresh(); });
+    });
+  });
+  // Enter in a field saves the ticked classes, not just the first card.
+  form.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') { e.preventDefault(); if (!btn.disabled) btn.click(); }
+  });
+})();
+</script>
+{% endif %}
 {% endblock %}
