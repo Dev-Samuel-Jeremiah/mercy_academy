@@ -232,15 +232,6 @@ def announcement_reads(request, pk):
 def sms_units(request):
     if not is_admin(request.user):
         return _deny(request)
-    if request.method == 'POST':
-        units = str(request.POST.get('units') or '')
-        try:
-            url = cn.start_topup(request.tenant, request.user, int(units) if units.isdigit() else 0,
-                                 request.build_absolute_uri('/communications/sms-units/callback/'))
-            return redirect(url)
-        except cn.ConnectError as problem:
-            messages.error(request, str(problem))
-        return redirect('communications:sms_units')
     w = cn.wallet(request.tenant)
     since = timezone.localdate() - timedelta(days=29)
     days = list(SmsUsageDay.objects.filter(tenant=request.tenant, date__gte=since))
@@ -250,26 +241,6 @@ def sms_units(request):
         'w': w, 'days': days, 'peak': peak, 'month_units': sum(d.units for d in days),
         'bundles': [(b, price * b) for b in cn.bundles()], 'price': price, 'metering': cn.metering_on(),
         'history': SmsTopUp.objects.filter(tenant=request.tenant)[:20]})
-
-
-@login_required
-def sms_units_callback(request):
-    if not is_admin(request.user):
-        return _deny(request)
-    ref = request.GET.get('reference') or request.GET.get('trxref') or ''
-    top = SmsTopUp.objects.filter(tenant=request.tenant, reference=ref).first()
-    if not top:
-        messages.error(request, 'That payment was not found.')
-        return redirect('communications:sms_units')
-    try:
-        top = cn.verify_topup(ref)
-        if top.status == SmsTopUp.PAID:
-            messages.success(request, f'Payment confirmed — {top.units:,} SMS units added.')
-        else:
-            messages.error(request, 'The payment was not completed. No units were added.')
-    except cn.ConnectError as problem:
-        messages.error(request, str(problem))
-    return redirect('communications:sms_units')
 
 
 # ─────────────────────────────────────────────────────────────────────────────

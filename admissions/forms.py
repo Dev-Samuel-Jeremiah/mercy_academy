@@ -71,8 +71,9 @@ class AdmissionSettingsForm(TenantScopedFormMixin, forms.ModelForm):
     class Meta:
         model = AdmissionSettings
         fields = ['applications_open', 'session', 'application_fee', 'number_format',
-                  'number_prefix', 'next_number', 'require_documents', 'instructions']
-        widgets = {'instructions': forms.Textarea(attrs={'rows': 3})}
+                  'number_prefix', 'next_number', 'require_documents', 'instructions', 'payment_instructions']
+        widgets = {'instructions': forms.Textarea(attrs={'rows': 3}),
+                   'payment_instructions': forms.Textarea(attrs={'rows': 4})}
         labels = {
             'applications_open': 'Accept applications now',
             'session': 'Applicants are applying for',
@@ -82,4 +83,5 @@ class AdmissionSettingsForm(TenantScopedFormMixin, forms.ModelForm):
             'next_number': 'Next number',
             'require_documents': 'Require at least one document',
             'instructions': 'Notes shown on the form',
+            'payment_instructions': 'How to pay the application fee',
         }

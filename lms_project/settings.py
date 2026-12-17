@@ -309,9 +309,6 @@ EMAIL_TIMEOUT = config('EMAIL_TIMEOUT', default=10, cast=int)
 ADMINS = [('Jeremiah', config('ADMIN_EMAIL', default=config('EMAIL_HOST_USER')))]
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
-PAYSTACK_SECRET_KEY = config('PAYSTACK_SECRET_KEY')
-PAYSTACK_PUBLIC_KEY = config('PAYSTACK_PUBLIC_KEY')
-
 TERMII_API_KEY   = config('TERMII_API_KEY')
 TERMII_SENDER_ID = config('TERMII_SENDER_ID', default='TITMIARY')
 AT_API_KEY       = config('AT_API_KEY',  default='')

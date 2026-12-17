@@ -30,7 +30,7 @@ ZERO = Decimal('0.00')
 
 # Which of the school's accounts a payment method lands in.
 PAYMENT_ACCOUNT = {'CASH': 'cash', 'BANK_TRANSFER': 'bank', 'CHEQUE': 'bank',
-                   'POS': 'bank', 'PAYSTACK': 'online'}
+                   'POS': 'bank'}
 EXPENSE_ACCOUNT = {Expense.CASH: 'cash', Expense.TRANSFER: 'bank', Expense.CHEQUE: 'bank',
                    Expense.PETTY_CASH: 'petty_cash'}
 SALE_ACCOUNT = {Sale.CASH: 'cash', Sale.TRANSFER: 'bank', Sale.POS: 'bank'}

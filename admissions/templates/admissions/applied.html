@@ -19,9 +19,7 @@
   {% if application.fee_amount and not application.fee_paid %}
   <div class="card" style="max-width:420px;margin:1.2rem auto 0">
     <h2 style="font-size:1.1rem">Application fee</h2>
-    <p class="hint" style="margin-bottom:1rem">₦{{ application.fee_amount|floatformat:0 }} is due for this application.</p>
-    <a class="btn" href="{% url 'pay_fee' application.reference %}" style="width:100%"><i class="bi bi-credit-card"></i> Pay online now</a>
-    <p class="help" style="margin-top:.7rem">Or pay at the school office and quote your reference.</p>
+    {% include "admissions/_how_to_pay.html" %}
   </div>
   {% elif application.fee_paid %}
   <div class="note" style="max-width:420px;margin:1.2rem auto 0;background:rgba(94,203,142,.1);border-color:rgba(94,203,142,.3);color:var(--green)">

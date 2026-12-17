@@ -141,8 +141,12 @@
           <div><label>Teller / transfer reference</label><input type="text" name="fee_reference" placeholder="Optional"></div>
           <button class="adm-btn" type="submit"><i class="bi bi-check2"></i> Mark as paid</button>
         </form>
-        {% elif application.fee_reference %}
-        <p class="adm-sub">Reference: {{ application.fee_reference }}{% if application.fee_paid_at %} · {{ application.fee_paid_at|date:"j M Y" }}{% endif %}</p>
+        {% else %}
+        <p class="adm-sub">{% if application.fee_reference %}Reference: {{ application.fee_reference }}{% endif %}{% if application.fee_paid_at %}{% if application.fee_reference %} · {% endif %}Marked paid {{ application.fee_paid_at|date:"j M Y" }}{% endif %}</p>
+        <form method="post" onsubmit="return confirm('Mark this application fee as NOT paid?')">{% csrf_token %}
+          <input type="hidden" name="action" value="unmark_fee_paid">
+          <button class="adm-btn" type="submit" style="font-size:.78rem"><i class="bi bi-arrow-counterclockwise"></i> Undo — not paid</button>
+        </form>
         {% endif %}
       </div>
     </div>

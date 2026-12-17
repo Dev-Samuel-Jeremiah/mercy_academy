@@ -7,7 +7,7 @@ Communications, part 2:
     F251  message templates in several languages (AI can draft them)
     F242  parent–teacher chat with office hours and moderation
     F259  who has read an announcement, and reminders for the rest
-    F246  SMS units: metered per school, topped up through Paystack
+    F246  SMS units: metered per school, added once a payment is confirmed
     F241  WhatsApp Business (Meta Cloud API) first, SMS as fallback
     F258  a shared inbox for SMS and WhatsApp replies
 """
@@ -423,62 +423,6 @@ def grant_units(tenant, units, user=None, note='Free units'):
     return SmsTopUp.objects.create(tenant=tenant, units=units, amount=Decimal('0'), kind='GRANT', status='PAID',
                                    paid_at=timezone.now(), created_by=user,
                                    reference=f'GRANT-{uuid.uuid4().hex[:16]}')
-
-
-def start_topup(tenant, user, units, callback_url):
-    """Create a pending top-up and return Paystack's payment page URL."""
-    import requests
-    if units not in bundles():
-        raise ConnectError('Choose one of the bundles.')
-    key = getattr(settings, 'PAYSTACK_SECRET_KEY', '')
-    if not key:
-        raise ConnectError('Online payment is not set up yet (PAYSTACK_SECRET_KEY). Add units with "python manage.py grant_sms_units".')
-    amount = (unit_price() * units).quantize(Decimal('0.01'))
-    ref = f'SMS-{uuid.uuid4().hex[:20]}'
-    email = user.email or tenant.email
-    try:
-        resp = requests.post('https://api.paystack.co/transaction/initialize', timeout=15,
-                             headers={'Authorization': f'Bearer {key}'},
-                             json={'email': email, 'amount': int(amount * 100), 'currency': 'NGN', 'reference': ref,
-                                   'callback_url': callback_url,
-                                   'metadata': {'kind': 'sms_units', 'tenant': str(tenant.pk), 'units': units}})
-        data = resp.json()
-    except Exception as problem:
-        logger.error('Paystack SMS top-up init failed: %s', problem)
-        raise ConnectError('Could not reach the payment page. Please try again.')
-    if not data.get('status'):
-        raise ConnectError(data.get('message') or 'The payment page could not be opened.')
-    SmsTopUp.objects.create(tenant=tenant, units=units, amount=amount, reference=ref, created_by=user)
-    return data['data']['authorization_url']
-
-
-def verify_topup(reference):
-    """Confirm a payment with Paystack and add the units once. Returns the top-up."""
-    import requests
-    with transaction.atomic():
-        top = SmsTopUp.objects.select_for_update().filter(reference=reference).first()
-        if not top:
-            raise ConnectError('Unknown payment reference.')
-        if top.status == SmsTopUp.PAID:
-            return top
-        try:
-            resp = requests.get(f'https://api.paystack.co/transaction/verify/{reference}', timeout=15,
-                                headers={'Authorization': f'Bearer {getattr(settings, "PAYSTACK_SECRET_KEY", "")}'})
-            data = resp.json()
-        except Exception:
-            raise ConnectError('Could not confirm the payment yet. Refresh this page in a minute.')
-        ok = data.get('status') and data.get('data', {}).get('status') == 'success' and \
-            int(data['data'].get('amount') or 0) >= int(top.amount * 100)
-        if not ok:
-            top.status = SmsTopUp.FAILED
-            top.save(update_fields=['status'])
-            return top
-        top.status, top.paid_at = SmsTopUp.PAID, timezone.now()
-        top.save(update_fields=['status', 'paid_at'])
-        wallet(top.tenant)
-        SmsWallet.objects.filter(tenant_id=top.tenant_id).update(balance=F('balance') + top.units,
-                                                                 low_alert_sent_at=None)
-        return top
 
 
 # ─────────────────────────────────────────────────────────────────────────────

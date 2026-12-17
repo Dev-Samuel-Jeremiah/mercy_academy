@@ -17,10 +17,6 @@ urlpatterns = [
     path("receipt/<int:txn_id>/",             views.receipt_txn,            name="receipt_txn"),
     path("receipt/payment/<int:payment_id>/", views.receipt_payment,        name="receipt_payment"),
     path("invoice/<int:invoice_id>/",         views.view_invoice,           name="view_invoice"),
-    # Paystack
-    path("paystack/init/",                    views.paystack_init,          name="paystack_init"),
-    path("paystack/callback/",                views.paystack_callback,      name="paystack_callback"),
-    path("paystack/webhook/",                 views.paystack_webhook,       name="paystack_webhook"),
     # Admin
     path("admin/",                                views.admin_finance_dashboard, name="admin_dashboard"),
     path("admin/payment/<int:payment_id>/review/",views.review_payment,         name="review_payment"),

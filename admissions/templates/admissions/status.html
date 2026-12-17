@@ -48,6 +48,19 @@
   </div>
   {% endwith %}
 
+  {% if application.fee_amount %}
+  {% if application.fee_paid %}
+  <div class="note" style="margin-bottom:1.2rem;background:rgba(94,203,142,.1);border-color:rgba(94,203,142,.3);color:var(--green)">
+    <i class="bi bi-check-circle-fill" style="color:var(--green)"></i><div>Application fee paid. Thank you.</div>
+  </div>
+  {% elif application.status != 'WITHDRAWN' and application.status != 'REJECTED' %}
+  <div class="card" style="margin-bottom:1.2rem">
+    <h2 style="font-size:1.05rem">Application fee</h2>
+    {% include "admissions/_how_to_pay.html" %}
+  </div>
+  {% endif %}
+  {% endif %}
+
   <p class="help">Applied on {{ application.created_at|date:"j F Y" }} · Last updated {{ application.updated_at|date:"j F Y" }}</p>
 </div>
 {% endif %}

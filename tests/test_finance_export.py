@@ -70,10 +70,10 @@ class JournalTests(ExportBase):
         self.assertIn('Ade Bello', entry['description'])
 
     def test_each_payment_method_lands_in_its_own_account(self):
-        for method in ('CASH', 'PAYSTACK', 'POS', 'CHEQUE'):
+        for method in ('CASH', 'BANK_TRANSFER', 'POS', 'CHEQUE'):
             self._payment(1000, method=method)
         debits = sorted(e['lines'][0]['code'] for e in export.journal(self.school, START, END))
-        self.assertEqual(debits, ['1000', '1000', '1010', '1020'])
+        self.assertEqual(debits, ['1000', '1000', '1000', '1010'])     # bank, bank, bank, cash
 
     def test_pending_and_rejected_payments_are_left_out(self):
         self._payment(1000, status=Payment.PENDING)

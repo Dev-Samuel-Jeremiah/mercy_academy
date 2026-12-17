@@ -2,7 +2,6 @@
 finance/views.py — WDA Finance ERP  (thin views, fat service layer)
 """
 from django.conf import settings
-import json
 from decimal import Decimal, InvalidOperation
 from datetime import date
 
@@ -12,7 +11,6 @@ from django.db.models import F, Q, Sum
 from django.http import FileResponse, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from academics.models import AcademicSession
@@ -29,9 +27,7 @@ from finance.services.payment_service import (
     approve_payment, build_statement, create_payment,
     ensure_child_billing, export_all_billing_excel,
     export_statement_excel, generate_payment_receipt_pdf,
-    get_finance_summary, handle_paystack_webhook,
-    initialize_paystack_payment, reject_payment,
-    verify_paystack_signature,
+    get_finance_summary, reject_payment,
 )
 
 
@@ -474,59 +470,6 @@ def view_invoice(request, invoice_id):
         return HttpResponse("Unauthorized",status=403)
     return render(request,"finance/invoice_detail.html",
                   {"invoice":invoice,"items":invoice.items.all()})
-
-
-# ── PAYSTACK ─────────────────────────────────────────────────────────────────
-
-@login_required
-@require_POST
-def paystack_init(request):
-    student = _get_student_for_parent(request)
-    if not student:
-        messages.error(request,"Account error."); return redirect("finance:parent_wallet")
-    try:
-        amount = Decimal(str(request.POST.get("amount","0")))
-        if amount < 100: raise ValueError("Minimum ₦100.")
-    except (InvalidOperation, ValueError) as e:
-        messages.error(request,str(e)); return redirect("finance:parent_wallet")
-    wallet   = Wallet.get_or_create_for_student(student)
-    email    = student.parent_email or request.user.email or "noreply@wda.edu.ng"
-    callback = request.build_absolute_uri("/finance/paystack/callback/")
-    try:
-        auth_url, ref = initialize_paystack_payment(wallet, amount, email, callback)
-        request.session["paystack_ref"]    = ref
-        request.session["paystack_amount"] = str(amount)
-        return redirect(auth_url)
-    except ValueError as e:
-        messages.error(request,str(e)); return redirect("finance:parent_wallet")
-
-
-@login_required
-def paystack_callback(request):
-    ref     = request.GET.get("reference") or request.session.pop("paystack_ref","")
-    student = _get_student_for_parent(request)
-    if not ref or not student: return redirect("finance:parent_wallet")
-    if Payment.objects.filter(paystack_ref=ref).exists():
-        messages.info(request,"Payment already recorded."); return redirect("finance:parent_wallet")
-    try: amount = Decimal(request.session.pop("paystack_amount","0"))
-    except Exception: amount = Decimal("0")
-    wallet = Wallet.get_or_create_for_student(student)
-    create_payment(wallet=wallet, amount=amount, method="PAYSTACK", paystack_ref=ref,
-                   description=f"Paystack {ref}", created_by=request.user)
-    messages.success(request, f"Paystack payment recorded (₦{amount:,.2f}). Awaiting approval.")
-    return redirect("finance:parent_wallet")
-
-
-@csrf_exempt
-def paystack_webhook(request):
-    if request.method != "POST": return HttpResponse(status=405)
-    sig = request.headers.get("X-Paystack-Signature","")
-    if not verify_paystack_signature(request.body, sig):
-        return HttpResponse("Invalid signature", status=400)
-    try: payload = json.loads(request.body)
-    except json.JSONDecodeError: return HttpResponse("Bad JSON",status=400)
-    handle_paystack_webhook(payload)
-    return HttpResponse(status=200)
 
 
 # ── ADMIN: Dashboard ─────────────────────────────────────────────────────────

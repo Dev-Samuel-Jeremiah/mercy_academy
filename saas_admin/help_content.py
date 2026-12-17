@@ -33,9 +33,9 @@ Publishing makes report cards visible to students and parents on the portal. You
 
 - Only staff with "publish results" permission can publish.
 - Parents with unpaid fees can be blocked from viewing results if your school chooses."""},
-    {'slug': 'fees-and-wallet', 'title': 'Fees, the family wallet and online payments', 'category': 'Finance',
+    {'slug': 'fees-and-wallet', 'title': 'Fees, the family wallet and payments', 'category': 'Finance',
      'module': 'finance', 'summary': 'How parents pay and how the bursary keeps track.',
-     'body': """Each family has one wallet shared by all its children. Parents top it up online with Paystack (card, transfer or USSD) or upload proof of a bank payment for the bursary to confirm.
+     'body': """Each family has one wallet shared by all its children. Parents pay by bank transfer, POS or cash at the school, then upload proof of payment for the bursary to confirm; the bursary can also record a payment for them.
 
 Fees, transport bills, library charges and shop purchases are paid from the wallet, so the bursary sees every naira in one place.
 

@@ -22,9 +22,8 @@ from users.models import Class, Student
 from .forms import AdmissionSettingsForm, ApplicationForm, DecisionForm
 from .models import Application, ApplicationDocument
 from .services import (change_status, enrol_applicant, find_sibling, funnel_counts,
-                       generate_reference, get_settings, paystack_configured,
-                       rank_applicants, record_event, schedule_exam, seats_left,
-                       start_fee_payment, verify_fee_payment)
+                       generate_reference, get_settings, rank_applicants, record_event,
+                       schedule_exam, seats_left)
 
 
 def _staff_required(view):
@@ -88,7 +87,8 @@ def apply(request):
 def applied(request, reference):
     """Confirmation page with the reference to keep."""
     application = get_object_or_404(Application, reference=reference)
-    return render(request, 'admissions/applied.html', {'application': application})
+    return render(request, 'admissions/applied.html', {
+        'application': application, 'how_to_pay': get_settings(application.tenant).payment_instructions})
 
 
 def check_status(request):
@@ -101,36 +101,10 @@ def check_status(request):
         application = Application.objects.filter(reference=reference).first()
     return render(request, 'admissions/status.html', {
         'application': application, 'reference': reference, 'searched': searched,
+        'how_to_pay': get_settings(application.tenant).payment_instructions if application else '',
     })
 
 
-
-
-def pay_fee(request, reference):
-    """Parent pays the application fee online (Paystack)."""
-    application = get_object_or_404(Application, reference=reference)
-    if application.fee_paid:
-        messages.info(request, 'This application fee has already been paid.')
-        return redirect('applied', reference=reference)
-
-    callback = request.build_absolute_uri(
-        f'/apply/{application.reference}/fee/callback/')
-    url, error = start_fee_payment(application, callback)
-    if error:
-        return render(request, 'admissions/fee_error.html',
-                      {'application': application, 'error': error}, status=200)
-    return redirect(url)
-
-
-def fee_callback(request, reference):
-    """Paystack sends the parent back here after paying."""
-    application = get_object_or_404(Application, reference=reference)
-    paid, error = verify_fee_payment(
-        application, request.GET.get('reference') or request.GET.get('trxref') or '')
-    if not paid:
-        return render(request, 'admissions/fee_error.html',
-                      {'application': application, 'error': error}, status=200)
-    return redirect('applied', reference=application.reference)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -223,10 +197,20 @@ def application_detail(request, pk):
 
         if action == 'mark_fee_paid':
             application.fee_paid = True
-            application.fee_reference = request.POST.get('fee_reference', '').strip()
-            application.save(update_fields=['fee_paid', 'fee_reference', 'updated_at'])
-            record_event(application, actor=request.user, note='Application fee marked as paid')
+            application.fee_reference = request.POST.get('fee_reference', '').strip()[:100]
+            application.fee_paid_at = timezone.now()
+            application.save(update_fields=['fee_paid', 'fee_reference', 'fee_paid_at', 'updated_at'])
+            note = 'Application fee marked as paid' + (f' ({application.fee_reference})' if application.fee_reference else '')
+            record_event(application, actor=request.user, note=note)
             messages.success(request, 'Application fee marked as paid.')
+            return redirect('admissions:detail', pk=application.pk)
+
+        if action == 'unmark_fee_paid':
+            application.fee_paid = False
+            application.fee_paid_at = None
+            application.save(update_fields=['fee_paid', 'fee_paid_at', 'updated_at'])
+            record_event(application, actor=request.user, note='Application fee marked as not paid')
+            messages.success(request, 'Application fee marked as not paid.')
             return redirect('admissions:detail', pk=application.pk)
 
         if action == 'schedule_exam':

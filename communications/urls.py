@@ -46,6 +46,5 @@ urlpatterns = [
     path("chat/<int:pk>/",             vc.chat_thread,        name="chat_thread"),
     path("announcements/<int:pk>/reads/", vc.announcement_reads, name="announcement_reads"),
     path("sms-units/",                 vc.sms_units,          name="sms_units"),
-    path("sms-units/callback/",        vc.sms_units_callback, name="sms_units_callback"),
     path("inbox/",                     vc.inbox,              name="inbox"),
 ]

@@ -90,7 +90,6 @@ class Transaction(TenantModelMixin, models.Model):
         ('TOPUP','Wallet Top-Up'),('FEE','School Fee'),
         ('TEXTBOOK','Textbook'),('UNIFORM','Uniform'),
         ('SUPPLY','School Supply'),('SHOP','School Shop'),('CANTEEN','Canteen'),
-        ('PAYSTACK','Paystack Payment'),
         ('REFUND','Refund'),('REVERSAL','Reversal'),
         ('SALARY','Salary'),('OTHER','Other'),
     ]
@@ -295,7 +294,7 @@ class Payment(TenantModelMixin, models.Model):
     ]
     METHOD_CHOICES = [
         ('CASH','Cash'),('BANK_TRANSFER','Bank Transfer'),
-        ('PAYSTACK','Paystack (Online)'),('POS','POS / Card'),('CHEQUE','Cheque'),
+        ('POS','POS / Card'),('CHEQUE','Cheque'),
     ]
 
     wallet         = models.ForeignKey(Wallet, on_delete=models.PROTECT,
@@ -310,7 +309,6 @@ class Payment(TenantModelMixin, models.Model):
     status         = models.CharField(max_length=10, choices=STATUS_CHOICES,
                                       default=PENDING)
     proof          = models.ImageField(upload_to='payment_proofs/', storage=signed_storage, blank=True, null=True)
-    paystack_ref   = models.CharField(max_length=100, blank=True)
     description    = models.CharField(max_length=300, blank=True)
     rejection_note = models.TextField(blank=True)
     approved_by    = models.ForeignKey(settings.AUTH_USER_MODEL,
@@ -504,7 +502,7 @@ class TopUpRequest(TenantModelMixin, models.Model):
     ]
     METHOD_CHOICES = [
         ('CASH','Cash'),('BANK_TRANSFER','Bank Transfer'),
-        ('PAYSTACK','Paystack'),('POS','POS / Card'),
+        ('POS','POS / Card'),
     ]
     wallet        = models.ForeignKey(Wallet, on_delete=models.PROTECT,
                                       related_name='topup_requests')
@@ -1205,7 +1203,7 @@ class AccountingCodes(TenantModelMixin, models.Model):
     cash = models.CharField(max_length=20, default='1010')
     cash_name = models.CharField(max_length=80, default='Cash on hand')
     online = models.CharField(max_length=20, default='1020')
-    online_name = models.CharField(max_length=80, default='Paystack clearing')
+    online_name = models.CharField(max_length=80, default='Online clearing')
     petty_cash = models.CharField(max_length=20, default='1030')
     petty_cash_name = models.CharField(max_length=80, default='Petty cash')
     parent_wallets = models.CharField(max_length=20, default='2100')

@@ -2,7 +2,8 @@
 Admissions, part two: application fees, offer letters, entrance assessment
 scheduling, ranking and the waiting list.
 
-Paystack is mocked — no test ever calls the real gateway.
+Application fees are paid manually (bank transfer or at the office) and the
+school marks them paid; there is no online payment gateway.
 """
 from datetime import date, timedelta
 from unittest.mock import patch
@@ -13,25 +14,13 @@ from django.utils import timezone
 
 from admissions.models import AdmissionQuota, Application
 from admissions.pdf import build_offer_letter
-from admissions.services import (rank_applicants, schedule_exam, start_fee_payment,
-                                 verify_fee_payment)
+from admissions.services import get_settings, rank_applicants, schedule_exam
 from tenants.middleware import set_current_tenant
 
 from .factories import TenantTestCase, make_admin, make_class, make_school
 
 
-def _paystack(ok=True, url='https://checkout.paystack.com/abc123', message='Declined'):
-    class FakeResponse:
-        def json(self):
-            if ok:
-                return {'status': True, 'data': {'authorization_url': url,
-                                                 'reference': 'PSK-REF-1', 'status': 'success'}}
-            return {'status': False, 'message': message}
-    return FakeResponse()
-
-
-@override_settings(ALLOWED_HOSTS=['*'],
-                   PAYSTACK_SECRET_KEY='sk_test_dummy')
+@override_settings(ALLOWED_HOSTS=['*'])
 class ApplicationFeeTests(TenantTestCase):
 
     def setUp(self):
@@ -42,52 +31,37 @@ class ApplicationFeeTests(TenantTestCase):
             tenant=self.school, reference='APP-2026-AAAAA', full_name='Amara Nwosu',
             parent_name='Ngozi', parent_phone='08031234567',
             parent_email='ngozi@example.com', fee_amount=2000)
+        cfg = get_settings(self.school)
+        cfg.payment_instructions = 'Zenith Bank, 1234567890, City of Mercy Christian Academy'
+        cfg.save()
 
-    @patch('requests.post', return_value=_paystack())
-    def test_paying_sends_the_parent_to_the_gateway(self, mocked):
-        response = self.client.get(f'/apply/{self.application.reference}/fee/',
-                                   HTTP_HOST=self.host(self.school))
-        self.assertEqual(response.status_code, 302)
-        self.assertIn('checkout.paystack.com', response['Location'])
-        self.application.refresh_from_db()
-        self.assertEqual(self.application.fee_reference, 'PSK-REF-1')
+    def test_the_parent_is_told_how_to_pay(self):
+        for path in (f'/apply/{self.application.reference}/', f'/apply/status/?reference={self.application.reference}'):
+            page = self.client.get(path, HTTP_HOST=self.host(self.school))
+            self.assertContains(page, '1234567890')
+            self.assertContains(page, '2000')
+            self.assertNotContains(page, 'Pay online')
 
-    @patch('requests.post', return_value=_paystack(ok=False, message='Card declined'))
-    def test_a_gateway_refusal_is_explained_without_losing_the_application(self, mocked):
-        response = self.client.get(f'/apply/{self.application.reference}/fee/',
-                                   HTTP_HOST=self.host(self.school))
-        self.assertContains(response, 'Card declined')
-        self.assertContains(response, self.application.reference)
+    def test_there_is_no_online_payment_page(self):
+        self.assertEqual(self.client.get(f'/apply/{self.application.reference}/fee/',
+                                         HTTP_HOST=self.host(self.school)).status_code, 404)
 
-    @patch('requests.get', return_value=_paystack())
-    def test_a_successful_payment_is_recorded(self, mocked):
-        response = self.client.get(f'/apply/{self.application.reference}/fee/callback/',
-                                   {'reference': 'PSK-REF-1'}, HTTP_HOST=self.host(self.school))
-        self.assertEqual(response.status_code, 302)
-        self.application.refresh_from_db()
-        self.assertTrue(self.application.fee_paid)
-        self.assertIsNotNone(self.application.fee_paid_at)
-        self.assertTrue(self.application.events.filter(note__icontains='fee paid').exists())
-
-    @override_settings(PAYSTACK_SECRET_KEY='')
-    def test_without_paystack_the_parent_is_told_to_pay_at_the_school(self):
-        url, error = start_fee_payment(self.application, 'http://x/callback/')
-        self.assertIsNone(url)
-        self.assertIn('not set up', error)
-
-    def test_a_free_application_has_nothing_to_pay(self):
-        self.application.fee_amount = 0
+    def test_a_paid_fee_shows_as_paid(self):
+        self.application.fee_paid = True
         self.application.save()
-        url, error = start_fee_payment(self.application, 'http://x/callback/')
-        self.assertIsNone(url)
-        self.assertIn('No application fee', error)
+        page = self.client.get(f'/apply/status/?reference={self.application.reference}', HTTP_HOST=self.host(self.school))
+        self.assertContains(page, 'Application fee paid')
+        self.assertNotContains(page, '1234567890')
 
-    @patch('requests.get', side_effect=OSError('network down'))
-    def test_a_gateway_outage_does_not_mark_the_fee_paid(self, mocked):
-        paid, error = verify_fee_payment(self.application, 'PSK-REF-1')
-        self.assertFalse(paid)
+    def test_staff_can_undo_a_payment_marked_by_mistake(self):
+        admin = make_admin(self.school)
+        self.client.force_login(admin)
+        url = f'/admissions/{self.application.pk}/'
+        self.client.post(url, {'action': 'mark_fee_paid'}, HTTP_HOST=self.host(self.school))
+        self.client.post(url, {'action': 'unmark_fee_paid'}, HTTP_HOST=self.host(self.school))
         self.application.refresh_from_db()
         self.assertFalse(self.application.fee_paid)
+        self.assertIsNone(self.application.fee_paid_at)
 
     def test_staff_can_record_a_cash_payment(self):
         admin = make_admin(self.school)
@@ -98,6 +72,8 @@ class ApplicationFeeTests(TenantTestCase):
         self.application.refresh_from_db()
         self.assertTrue(self.application.fee_paid)
         self.assertEqual(self.application.fee_reference, 'Teller 8842')
+        self.assertIsNotNone(self.application.fee_paid_at)
+        self.assertTrue(self.application.events.filter(note__icontains='Teller 8842').exists())
 
 
 @override_settings(ALLOWED_HOSTS=['*'])

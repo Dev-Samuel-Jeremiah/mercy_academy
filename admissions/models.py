@@ -38,6 +38,9 @@ class AdmissionSettings(TenantModelMixin, models.Model):
         default=False, help_text="Applicants must attach at least one document.")
     instructions = models.TextField(
         blank=True, help_text="Shown at the top of the public application form.")
+    payment_instructions = models.TextField(
+        blank=True, help_text="How parents pay the application fee: bank, account number and name, "
+                              "or pay at the school office. Shown after applying and on the status page.")
 
     objects = TenantManager()
 

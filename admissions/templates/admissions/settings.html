@@ -37,6 +37,8 @@
         <div><label>{{ form.session.label }}</label>{{ form.session }}</div>
         <div><label>{{ form.application_fee.label }}</label>{{ form.application_fee }}
           <span style="font-size:.76rem;color:var(--slate)">0 means applying is free.</span></div>
+        <div><label>{{ form.payment_instructions.label }}</label>{{ form.payment_instructions }}
+          <span style="font-size:.76rem;color:var(--slate)">For example the bank, account number and account name, or "Pay at the school office". Parents quote their application reference; you then mark the fee as paid on the application.</span></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.9rem">
           <div><label>{{ form.number_prefix.label }}</label>{{ form.number_prefix }}</div>
           <div><label>{{ form.number_format.label }}</label>{{ form.number_format }}</div>

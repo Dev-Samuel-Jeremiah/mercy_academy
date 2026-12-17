@@ -646,7 +646,7 @@ We use personal information only for the purposes listed on this page, each with
 
 ## Who we share it with
 - Examination bodies and government agencies, where the law requires it.
-- Service providers who work for us under contract, including our school software provider (Techmiary), payment processors (Paystack) and SMS and email providers. They may only use the information to provide their service to us.
+- Service providers who work for us under contract, including our school software provider (Techmiary) and SMS and email providers. They may only use the information to provide their service to us.
 We do not sell personal information.
 
 ## How long we keep it

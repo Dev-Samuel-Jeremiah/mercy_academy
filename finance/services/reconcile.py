@@ -34,7 +34,7 @@ from finance.models import (BankLine, BankStatement, Expense, Payment, Refund,
 DATE_WINDOW_DAYS = 3
 
 # Payments that pass through the bank. Cash never appears on a statement.
-BANKED_PAYMENT_METHODS = ['BANK_TRANSFER', 'PAYSTACK', 'POS', 'CHEQUE']
+BANKED_PAYMENT_METHODS = ['BANK_TRANSFER', 'POS', 'CHEQUE']
 BANKED_EXPENSE_METHODS = [Expense.TRANSFER, Expense.CHEQUE]
 BANKED_REFUND_METHODS = [Refund.TRANSFER, Refund.CHEQUE]
 
@@ -305,9 +305,9 @@ def _by_reference(line):
         taken = _taken('payment', line.tenant_id)
         for payment in (Payment.objects.filter(tenant_id=line.tenant_id, amount=line.amount)
                         .exclude(status=Payment.REJECTED).exclude(id__in=taken)):
-            for ref in (payment.reference, payment.paystack_ref):
-                if ref and len(ref) >= 6 and ref.upper() in text:
-                    return ('payment', payment)
+            ref = payment.reference
+            if ref and len(ref) >= 6 and ref.upper() in text:
+                return ('payment', payment)
         return None
     taken_e, taken_r = _taken('expense', line.tenant_id), _taken('refund', line.tenant_id)
     taken_w = _taken('wht_remittance', line.tenant_id)

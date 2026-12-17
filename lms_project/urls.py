@@ -54,8 +54,6 @@ urlpatterns = [
     path('apply/', admissions_views.apply, name='apply'),
     path('apply/status/', admissions_views.check_status, name='apply_status'),
     path('apply/<str:reference>/', admissions_views.applied, name='applied'),
-    path('apply/<str:reference>/fee/', admissions_views.pay_fee, name='pay_fee'),
-    path('apply/<str:reference>/fee/callback/', admissions_views.fee_callback, name='fee_callback'),
     path('settings/', include('tenants.settings_urls', namespace='school_settings')),
 ]
 

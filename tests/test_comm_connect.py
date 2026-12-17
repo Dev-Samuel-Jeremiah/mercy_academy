@@ -244,25 +244,15 @@ class SmsUnitTests(Base):
             self.assertFalse(send_sms('08030000001', 'Hello')[0])
         self.assertEqual(SmsWallet.objects.get(tenant=self.school).balance, 7)   # refunded
 
-    @override_settings(PAYSTACK_SECRET_KEY='sk_test_x')
-    def test_paystack_top_up_adds_units_once(self):
-        init = fake_response({'status': True, 'data': {'authorization_url': 'https://checkout.paystack.com/abc'}})
-        with mock.patch('requests.post', return_value=init) as post:
-            url = cn.start_topup(self.school, self.admin, 1000, 'http://x/cb')
-        self.assertEqual(url, 'https://checkout.paystack.com/abc')
-        self.assertEqual(post.call_args.kwargs['json']['amount'], 400000)   # ₦4,000 in kobo
-        top = SmsTopUp.objects.get()
-        ok = fake_response({'status': True, 'data': {'status': 'success', 'amount': 400000}})
+    def test_units_are_added_by_the_provider_not_paid_online(self):
         self.client.force_login(self.admin)
-        with mock.patch('requests.get', return_value=ok):
-            self._post('/communications/sms-units/')  # no units chosen: error, nothing created
-            self._get(f'/communications/sms-units/callback/?reference={top.reference}')
-            self.again()
-            cn.verify_topup(top.reference)
+        page = self._get('/communications/sms-units/')
+        self.assertEqual(page.status_code, 200)
+        self.assertNotContains(page, 'Paystack')
+        self.assertEqual(self._get('/communications/sms-units/callback/').status_code, 404)
+        cn.grant_units(self.school, 1000, self.admin, note='Paid by transfer')
         self.assertEqual(SmsWallet.objects.get(tenant=self.school).balance, 1000)
         self.assertEqual(SmsTopUp.objects.get().status, 'PAID')
-        with self.assertRaises(cn.ConnectError):
-            cn.start_topup(self.school, self.admin, 123, 'http://x/cb')
 
 
 @override_settings(WHATSAPP_TOKEN='tok', WHATSAPP_PHONE_NUMBER_ID='555', WHATSAPP_VERIFY_TOKEN='verify-me',

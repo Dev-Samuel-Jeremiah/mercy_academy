@@ -17,8 +17,8 @@
 </div>
 <div class="fin-grid">
   <div class="panel"><div class="panel-h"><h3><i class="bi bi-cart"></i> Buy units</h3></div><div class="panel-b">
-    {% for units, cost in bundles %}<form method="post" style="display:flex;justify-content:space-between;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--rim)">{% csrf_token %}<input type="hidden" name="units" value="{{ units }}"><span><b>{{ units|floatformat:"0g" }} units</b> · ₦{{ cost|floatformat:"2g" }}</span><button class="fin-btn fin-btn-sm fin-btn-gold" type="submit">Pay with Paystack</button></form>{% endfor %}
-    <p class="hint">You return here after paying and the units are added straight away.</p>
+    {% for units, cost in bundles %}<div style="display:flex;justify-content:space-between;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--rim)"><span><b>{{ units|floatformat:"0g" }} units</b></span><span>₦{{ cost|floatformat:"2g" }}</span></div>{% endfor %}
+    <p class="hint" style="margin-top:.7rem">Pay for the bundle you want by bank transfer and send the receipt to your portal provider. The units are added here once the payment is confirmed.</p>
   </div></div>
   <div style="display:grid;gap:1.2rem">
     <div class="panel"><div class="panel-h"><h3><i class="bi bi-bar-chart"></i> Last 30 days</h3></div><div class="panel-b">

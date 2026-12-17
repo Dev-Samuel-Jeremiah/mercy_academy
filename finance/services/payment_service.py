@@ -8,8 +8,6 @@ Payment → Approval → Wallet Credit → Billing Update →
 """
 
 from users.models import ENROLLED_STATUSES
-import hashlib
-import hmac
 import uuid
 from decimal import Decimal
 from io import BytesIO
@@ -126,7 +124,7 @@ def ensure_child_billing(student, term, session):
 # ─────────────────────────────────────────────────────────────────────────────
 
 def create_payment(wallet, amount, method, description='',
-                   invoice=None, paystack_ref='', created_by=None,
+                   invoice=None, created_by=None,
                    proof=None):
     """
     Creates a Payment in PENDING status.
@@ -139,7 +137,6 @@ def create_payment(wallet, amount, method, description='',
         method=method,
         status=Payment.PENDING,
         invoice=invoice,
-        paystack_ref=paystack_ref,
         description=description,
         proof=proof,
         created_by=created_by,
@@ -296,96 +293,6 @@ def _apply_to_fee_payments(student, amount, payment):
         fp.paid_at      = timezone.now()
         fp.save(update_fields=['amount_paid', 'balance_due', 'status', 'paid_at'])
         remaining -= pay_now
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 5.  PAYSTACK INTEGRATION
-# ─────────────────────────────────────────────────────────────────────────────
-
-PAYSTACK_SECRET = getattr(settings, 'PAYSTACK_SECRET_KEY', '')
-
-
-def initialize_paystack_payment(wallet, amount_naira, email, callback_url):
-    """
-    Call Paystack API to initialize a transaction.
-    Returns (authorization_url, reference) or raises ValueError.
-    """
-    import requests
-    payload = {
-        'email':       email,
-        'amount':      int(amount_naira * 100),   # kobo
-        'reference':   _gen_ref("PSK"),
-        'callback_url': callback_url,
-        'metadata': {
-            'student_id':   wallet.student_id,
-            'student_name': wallet.student.full_name,
-        },
-    }
-    try:
-        resp = requests.post(
-            'https://api.paystack.co/transaction/initialize',
-            json=payload,
-            headers={
-                'Authorization': f'Bearer {PAYSTACK_SECRET}',
-                'Content-Type':  'application/json',
-            },
-            timeout=15,
-        )
-        data = resp.json()
-        if data.get('status'):
-            return (
-                data['data']['authorization_url'],
-                data['data']['reference'],
-            )
-        raise ValueError(data.get('message', 'Paystack error'))
-    except Exception as e:
-        raise ValueError(f"Paystack init failed: {e}")
-
-
-def verify_paystack_signature(request_body: bytes, signature: str) -> bool:
-    """Verify that a Paystack webhook came from Paystack."""
-    expected = hmac.new(
-        PAYSTACK_SECRET.encode(), request_body, hashlib.sha512
-    ).hexdigest()
-    return hmac.compare_digest(expected, signature)
-
-
-def handle_paystack_webhook(payload: dict):
-    """
-    Process a verified Paystack 'charge.success' event.
-    Creates a Payment in PENDING state — admin still approves.
-    """
-    if payload.get('event') != 'charge.success':
-        return None
-
-    data      = payload['data']
-    ref       = data['reference']
-    amount_k  = data['amount']          # kobo
-    amount_n  = Decimal(str(amount_k)) / 100
-    meta      = data.get('metadata', {})
-    student_id = meta.get('student_id')
-
-    # Idempotency — skip if already recorded
-    if Payment.objects.filter(paystack_ref=ref).exists():
-        return None
-
-    try:
-        from users.models import Student as St
-        student = St.objects.get(id=student_id)
-    except Exception:
-        return None
-
-    wallet = Wallet.get_or_create_for_student(student)
-    payment = Payment.objects.create(
-        wallet=wallet,
-        amount=amount_n,
-        reference=_gen_ref("PSK"),
-        paystack_ref=ref,
-        method='PAYSTACK',
-        status=Payment.PENDING,
-        description=f"Paystack payment {ref}",
-    )
-    return payment
 
 
 # ─────────────────────────────────────────────────────────────────────────────

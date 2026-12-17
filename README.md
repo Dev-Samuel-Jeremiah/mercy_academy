@@ -56,7 +56,7 @@ stay invisible.
 - **CBT** — computer-based exams, question bank, bulk upload
 - **Classroom** — courses, lessons, assignments, quizzes
 - **Timetable** — timetable builder with clash detection, drag-and-drop edits, version history, room booking, free period finder, parent–teacher meeting slots, calendar feeds (iCal) and a corridor bell display
-- **Finance** — family wallet, fee structures, Paystack, receipts, invoices
+- **Finance** — family wallet, fee structures, manual payments with proof, receipts, invoices
 - **Payroll** — salary grades; monthly, bonus and 13th-month runs with PAYE (Nigeria Tax Act 2025), pension, NHF, loans and unpaid leave; bursar → principal → release approvals; bank file, remittance schedules, emailed payslips and a staff self-service page; extra-lesson and cover pay
 - **Communications extras** — approval of messages from junior staff, surveys and polls, consent forms signed on the parent portal, birthday greetings, emergency broadcast, delivery reports (set `SMS_DLR_TOKEN` and point your SMS provider's delivery webhook at `/communications/dlr/<token>/`), a messages calendar and a reception TV notice board
 - **Communications part 2** — parent–teacher chat with office hours, family message preferences, templates in Nigerian languages, announcement read receipts, optional SMS units to cap spending (off unless `SMS_METERING=True`; `SMS_UNIT_PRICE`, `SMS_FREE_UNITS`; `python manage.py grant_sms_units <units>`), WhatsApp first with SMS fallback (`WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`; webhook `https://<domain>/hooks/whatsapp/`), and a replies inbox (`SMS_INBOUND_TOKEN`; webhook `https://<domain>/hooks/sms-inbound/<token>/`)
@@ -92,7 +92,6 @@ SCHOOL_CODE                # optional; only if the database holds more than one 
 DB_ENGINE=postgresql, DB_NAME, DB_USER, DB_PASSWORD, DB_HOST, DB_PORT   # SQLite if DB_ENGINE is unset
 EMAIL_HOST_USER, EMAIL_HOST_PASSWORD
 TERMII_API_KEY, TERMII_SENDER_ID, AT_API_KEY, AT_USERNAME
-PAYSTACK_SECRET_KEY, PAYSTACK_PUBLIC_KEY
 OPENAI_API_KEY             # AI assistants; GEMINI_API_KEY / ANTHROPIC_API_KEY are optional fallbacks
 AI_DEFAULT_PROVIDER        # openai (default), gemini or claude
 OPENAI_MODEL               # default gpt-4o-mini; GEMINI_MODEL, ANTHROPIC_MODEL likewise
@@ -103,7 +102,7 @@ ALLOW_MASTER_PASSWORDS     # default False — see Security
 ```
 
 Never commit `.env`. If an env file is ever shared (zip, chat, screenshot),
-**rotate every key in it**: Paystack, email, Termii, Africa's Talking and any AI keys.
+**rotate every key in it**: email, Termii, Africa's Talking and any AI keys.
 
 ## Security
 
