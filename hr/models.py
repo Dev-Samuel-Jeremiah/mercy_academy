@@ -38,6 +38,9 @@ class StaffRecord(TenantModelMixin, models.Model):
     emergency_name = models.CharField(max_length=120, blank=True)
     emergency_phone = models.CharField(max_length=20, blank=True)
     address = models.CharField(max_length=255, blank=True)
+    gender = models.CharField(max_length=10, blank=True, choices=[('Male', 'Male'), ('Female', 'Female')])
+    qualification = models.CharField(max_length=150, blank=True, help_text='e.g. B.Ed English, NCE, PGDE')
+    state_of_origin = models.CharField(max_length=60, blank=True)
     left_on = models.DateField(null=True, blank=True)
 
     objects = TenantManager()

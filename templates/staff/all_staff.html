@@ -1,0 +1,77 @@
+{% extends "dashboard/base.html" %}
+{% block title %}All staff{% endblock %}
+{% block content %}
+{% include "finance/_fin_styles.html" %}
+<style>
+  .st-filters{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem}
+  .st-filters input{flex:1;min-width:220px}
+  .st-filters select{max-width:200px}
+  .st-who{display:flex;gap:.65rem;align-items:center;min-width:210px}
+  .st-who img,.st-who .ph{width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0;background:rgba(79,111,232,.18);
+    display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--champagne-lt,#9fb3ff)}
+  .st-who b{display:block;color:var(--white)}
+  .st-who small{display:block;color:var(--slate2);font-size:.76rem}
+  .tbl td{vertical-align:top;font-size:.84rem}
+  .tbl td small{display:block;color:var(--slate2);font-size:.74rem}
+  .off{opacity:.55}
+  .tag{display:inline-block;padding:.1rem .5rem;border-radius:999px;font-size:.72rem;border:1px solid var(--rim2)}
+  .gap{color:var(--slate2)}
+</style>
+<div class="fin-head">
+  <div>
+    <div class="fin-eyebrow">People</div>
+    <h1 class="fin-title">All <em>staff</em></h1>
+    <p class="fin-sub">Every staff member and the details they or the office have filled in. Staff complete their own details on <b>My profile</b>.</p>
+  </div>
+  <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+    <a class="fin-btn fin-btn-gold" href="?{% if query %}{{ query }}&amp;{% endif %}export=xlsx"><i class="bi bi-file-earmark-excel"></i> Download Excel</a>
+    <a class="fin-btn" href="{% url 'users:create_staff' %}"><i class="bi bi-person-plus"></i> Create staff</a>
+  </div>
+</div>
+
+<div class="fin-stats" style="margin-bottom:1rem">
+  <div class="fin-stat"><small>Staff shown</small><b>{{ rows|length }}</b></div>
+  <div class="fin-stat"><small>Without a phone number</small><b>{{ missing }}</b></div>
+</div>
+
+<form method="get" class="fin-form st-filters">
+  <input name="q" value="{{ q }}" placeholder="Name, username, email, phone or job title">
+  <select name="role"><option value="">All roles</option>{% for value, label in roles %}<option value="{{ value }}"{% if value == role %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <select name="status">
+    <option value="active"{% if status == 'active' %} selected{% endif %}>Active accounts</option>
+    <option value="inactive"{% if status == 'inactive' %} selected{% endif %}>Inactive accounts</option>
+    <option value="all"{% if status == 'all' %} selected{% endif %}>Everyone</option>
+  </select>
+  <button class="fin-btn fin-btn-gold" type="submit"><i class="bi bi-search"></i> Show</button>
+</form>
+
+<div class="panel"><div style="overflow-x:auto">
+<table class="tbl">
+  <thead><tr><th>Staff</th><th>Contact</th><th>Personal</th><th>Qualification</th><th>Emergency contact</th><th>Teaching</th><th></th></tr></thead>
+  <tbody>
+  {% for row in rows %}{% with s=row.staff r=row.record %}
+  <tr{% if not s.user.is_active %} class="off"{% endif %}>
+    <td><div class="st-who">
+      {% if r.photo %}<img src="{% url 'hr:photo' s.pk %}" alt="">{% else %}<div class="ph">{{ s.full_name|slice:":1"|upper }}</div>{% endif %}
+      <div><b>{{ s.full_name }}</b><small>{{ r.job_title|default:s.get_role_display }}{% if r.department %} · {{ r.department.name }}{% endif %}</small>
+        <small>@{{ s.user.username }}{% if not s.user.is_active %} · <span class="tag">Inactive</span>{% endif %}</small></div>
+    </div></td>
+    <td>{% if r.phone %}<a href="tel:{{ r.phone }}">{{ r.phone }}</a>{% else %}<span class="gap">No phone</span>{% endif %}
+      {% if s.user.email %}<small><a href="mailto:{{ s.user.email }}">{{ s.user.email }}</a></small>{% endif %}
+      {% if r.address %}<small>{{ r.address }}</small>{% endif %}</td>
+    <td>{{ r.gender|default:"—" }}
+      {% if r.date_of_birth %}<small>Born {{ r.date_of_birth|date:"j M Y" }}</small>{% endif %}
+      {% if r.state_of_origin %}<small>{{ r.state_of_origin }}</small>{% endif %}
+      {% if r.date_joined %}<small>Joined {{ r.date_joined|date:"M Y" }}</small>{% endif %}</td>
+    <td>{{ r.qualification|default:"—" }}</td>
+    <td>{% if r.emergency_name or r.emergency_phone %}{{ r.emergency_name }}<small>{{ r.emergency_phone }}</small>{% else %}—{% endif %}</td>
+    <td>{% if row.forms %}<small>Form teacher: {{ row.forms }}</small>{% endif %}{% if row.subjects %}<small>{{ row.subjects }}</small>{% endif %}{% if not row.forms and not row.subjects %}—{% endif %}</td>
+    <td><a class="fin-btn fin-btn-sm" href="{% url 'hr:staff_file' s.pk %}">HR file</a></td>
+  </tr>
+  {% endwith %}{% empty %}
+  <tr><td colspan="7"><div class="empty"><i class="bi bi-people"></i><p>No staff match.</p></div></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div></div>
+{% endblock %}

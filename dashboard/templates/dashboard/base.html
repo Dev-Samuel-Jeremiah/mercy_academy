@@ -1166,6 +1166,9 @@
         <a href="{% url 'users:manage_staff_permissions' %}" class="nav-item" data-tooltip="Permissions">
           <i class="bi bi-shield-lock-fill"></i><span class="ni-label">Staff Permissions</span>
         </a>
+        <a href="{% url 'users:all_staff' %}" class="nav-item" data-tooltip="All Staff">
+          <i class="bi bi-people-fill"></i><span class="ni-label">All Staff</span>
+        </a>
         <a href="{% url 'users:create_staff' %}" class="nav-item" data-tooltip="Create Staff">
           <i class="bi bi-person-plus-fill"></i><span class="ni-label">Create Staff</span>
         </a>
@@ -1226,6 +1229,14 @@
         <a href="{% url 'hr:directory' %}" class="nav-item" data-tooltip="Staff Directory">
           <i class="bi bi-person-lines-fill"></i><span class="ni-label">Staff Directory</span>
         </a>
+        <a href="{% url 'users:my_profile' %}" class="nav-item" data-tooltip="My Profile">
+          <i class="bi bi-person-circle"></i><span class="ni-label">My Profile</span>
+        </a>
+        {% if user.staff.role == 'ADMIN' and not user.is_superuser %}
+        <a href="{% url 'users:all_staff' %}" class="nav-item" data-tooltip="All Staff">
+          <i class="bi bi-people-fill"></i><span class="ni-label">All Staff</span>
+        </a>
+        {% endif %}
         <a href="{% url 'hr:my_hr' %}" class="nav-item" data-tooltip="My HR">
           <i class="bi bi-person-badge-fill"></i><span class="ni-label">My HR</span>
         </a>
@@ -1951,6 +1962,9 @@
             <small>@{{ user.username }}</small>
           </div>
           <a href="{% url 'dashboard:router' %}" class="ud-item" role="menuitem"><i class="bi bi-grid-1x2"></i> Dashboard</a>
+          {% if user.is_superuser or user.is_staff_user %}
+          <a href="{% url 'users:my_profile' %}" class="ud-item" role="menuitem"><i class="bi bi-person-circle"></i> My Profile</a>
+          {% endif %}
           {% if user.is_staff_user or user.is_student %}
           <a href="{% url 'idcards:my_id_card' %}" class="ud-item" role="menuitem"><i class="bi bi-person-vcard"></i> My ID Card</a>
           {% endif %}

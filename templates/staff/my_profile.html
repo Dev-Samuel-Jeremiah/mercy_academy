@@ -1,0 +1,91 @@
+{% extends "dashboard/base.html" %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+{% include "finance/_fin_styles.html" %}
+<style>
+  .pf{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1.2rem;align-items:start}
+  @media (max-width:980px){.pf{grid-template-columns:1fr}}
+  .pf-photo{display:flex;gap:1rem;align-items:center;margin-bottom:1rem}
+  .pf-photo img,.pf-photo .ph{width:92px;height:92px;border-radius:50%;object-fit:cover;flex-shrink:0;background:rgba(79,111,232,.18);
+    display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;color:var(--champagne-lt,#9fb3ff)}
+  .pf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.8rem}
+  .pf-grid .wide{grid-column:1/-1}
+  .pf-fixed div{display:flex;justify-content:space-between;gap:1rem;padding:.45rem 0;border-bottom:1px solid var(--rim);font-size:.86rem}
+  .pf-fixed div span{color:var(--slate2)}
+  .pf h4{margin:1.1rem 0 .6rem;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--champagne-lt)}
+</style>
+<div class="fin-head"><div>
+  <div class="fin-eyebrow">My account</div>
+  <h1 class="fin-title">My <em>profile</em></h1>
+  <p class="fin-sub">Keep your details up to date for the school office, and change your password here.</p>
+</div></div>
+
+<div class="pf">
+  <div class="panel">
+    <div class="panel-h"><h3><i class="bi bi-person-vcard"></i> My details</h3></div>
+    <div class="panel-b">
+      <form method="post" enctype="multipart/form-data" class="fin-form">{% csrf_token %}
+        <input type="hidden" name="action" value="details">
+        {% if me %}
+        <div class="pf-photo">
+          {% if rec.photo %}<img src="{% url 'hr:photo' me.pk %}" alt="My photo">{% else %}<div class="ph">{{ me.full_name|slice:":1"|upper }}</div>{% endif %}
+          <div><label>Photo</label><input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+            <p class="hint" style="margin-top:.3rem">A clear, recent passport-style photo (JPG, PNG or WEBP).</p></div>
+        </div>
+        {% endif %}
+        <div class="pf-grid">
+          <div class="wide"><label>Full name</label><input name="full_name" value="{% if me %}{{ me.full_name }}{% else %}{{ user.get_full_name }}{% endif %}" required maxlength="255"></div>
+          <div><label>Email</label><input type="email" name="email" value="{{ user.email }}" maxlength="254"></div>
+          {% if me %}
+          <div><label>Phone</label><input name="phone" value="{{ rec.phone }}" maxlength="20" placeholder="080…"></div>
+          <div><label>Gender</label><select name="gender"><option value="">—</option>{% for g in genders %}<option{% if rec.gender == g %} selected{% endif %}>{{ g }}</option>{% endfor %}</select></div>
+          <div><label>Date of birth</label><input type="date" name="date_of_birth" value="{{ rec.date_of_birth|date:'Y-m-d' }}"></div>
+          <div><label>State of origin</label><input name="state_of_origin" value="{{ rec.state_of_origin }}" maxlength="60"></div>
+          <div><label>Qualification</label><input name="qualification" value="{{ rec.qualification }}" maxlength="150" placeholder="e.g. B.Ed English, NCE"></div>
+          <div class="wide"><label>Home address</label><input name="address" value="{{ rec.address }}" maxlength="255"></div>
+          {% endif %}
+        </div>
+        {% if me %}
+        <h4>Emergency contact</h4>
+        <div class="pf-grid">
+          <div><label>Name</label><input name="emergency_name" value="{{ rec.emergency_name }}" maxlength="120" placeholder="Next of kin"></div>
+          <div><label>Phone</label><input name="emergency_phone" value="{{ rec.emergency_phone }}" maxlength="20"></div>
+        </div>
+        {% endif %}
+        <button class="fin-btn fin-btn-gold" type="submit" style="margin-top:1.1rem"><i class="bi bi-check2"></i> Save my details</button>
+      </form>
+    </div>
+  </div>
+
+  <div>
+    <div class="panel" style="margin-bottom:1.2rem">
+      <div class="panel-h"><h3><i class="bi bi-key"></i> Change password</h3></div>
+      <div class="panel-b">
+        <form method="post" class="fin-form" autocomplete="off">{% csrf_token %}
+          <input type="hidden" name="action" value="password">
+          <label>Current password</label><input type="password" name="current_password" required autocomplete="current-password">
+          <label style="margin-top:.6rem">New password</label><input type="password" name="new_password" required autocomplete="new-password">
+          <label style="margin-top:.6rem">Type the new password again</label><input type="password" name="confirm_password" required autocomplete="new-password">
+          <button class="fin-btn fin-btn-gold" type="submit" style="margin-top:1rem"><i class="bi bi-shield-check"></i> Change password</button>
+        </form>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><h3><i class="bi bi-building"></i> Set by the school</h3></div>
+      <div class="panel-b pf-fixed">
+        <div><span>Username</span><b>{{ user.username }}</b></div>
+        {% if me %}
+        <div><span>Role</span><b>{{ me.get_role_display }}</b></div>
+        <div><span>Job title</span><b>{{ rec.job_title|default:"—" }}</b></div>
+        <div><span>Department</span><b>{{ rec.department.name|default:"—" }}</b></div>
+        <div><span>Date joined</span><b>{{ rec.date_joined|date:"j M Y"|default:"—" }}</b></div>
+        <div><span>Form class</span><b>{% for c in forms %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</b></div>
+        {% else %}
+        <div><span>Role</span><b>{% if user.is_superuser %}School administrator{% else %}Staff{% endif %}</b></div>
+        {% endif %}
+        <p class="hint" style="margin-top:.7rem">To change these, ask the school office.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

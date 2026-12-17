@@ -454,6 +454,32 @@ def user_logout(request):
 from django.contrib.auth import update_session_auth_hash
 
 
+def set_own_password(request, current_password, new_password, confirm_password):
+    """Change the signed-in user's password. Returns what is wrong, or '' once it is changed."""
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError
+    try:
+        validate_password(new_password, request.user)   # includes the school's password rules
+        policy_problem = ''
+    except ValidationError as problem:
+        policy_problem = ' '.join(problem.messages)
+
+    if not request.user.check_password(current_password):
+        return "Your current password is incorrect."
+    if policy_problem:
+        return policy_problem
+    if new_password != confirm_password:
+        return "New password and confirmation do not match."
+    if new_password == current_password:
+        return "New password must be different from the current password."
+    request.user.set_password(new_password)
+    request.user.must_change_password = False
+    request.user.save(update_fields=['password', 'must_change_password'])
+    # Keep the user logged in with the new password hash
+    update_session_auth_hash(request, request.user)
+    return ''
+
+
 @login_required
 def change_password(request):
     """
@@ -469,30 +495,10 @@ def change_password(request):
         new_password      = request.POST.get('new_password', '')
         confirm_password  = request.POST.get('confirm_password', '')
 
-        from django.contrib.auth.password_validation import validate_password
-        from django.core.exceptions import ValidationError
-        try:
-            validate_password(new_password, request.user)   # includes the school's password rules
-            policy_problem = ''
-        except ValidationError as problem:
-            policy_problem = ' '.join(problem.messages)
-
-        if not request.user.check_password(current_password):
-            messages.error(request, "Your current password is incorrect.")
-        elif policy_problem:
-            messages.error(request, policy_problem)
-        elif new_password != confirm_password:
-            messages.error(request, "New password and confirmation do not match.")
-        elif new_password == current_password:
-            messages.error(request, "New password must be different from the current password.")
+        problem = set_own_password(request, current_password, new_password, confirm_password)
+        if problem:
+            messages.error(request, problem)
         else:
-            request.user.set_password(new_password)
-            request.user.must_change_password = False
-            request.user.save(update_fields=['password', 'must_change_password'])
-
-            # Keep the user logged in with the new password hash
-            update_session_auth_hash(request, request.user)
-
             messages.success(request, "Password updated successfully.")
             return redirect('dashboard:router')
 

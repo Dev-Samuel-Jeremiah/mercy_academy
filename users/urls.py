@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views, views_achievements, views_attendance, views_profile, views_roster
+from . import views, views_achievements, views_attendance, views_profile, views_roster, views_staff
 from users.views import parent_login, parent_dashboard
 
 app_name = "users"
@@ -84,6 +84,8 @@ urlpatterns = [
     path('students/houses/', views_roster.houses, name='houses'),
     path('students/registers/', views_roster.class_register, name='class_register'),
     path('classes/arms/', views_roster.class_arms, name='class_arms'),
+    path('staff/all/', views_staff.all_staff, name='all_staff'),
+    path('profile/', views_staff.my_profile, name='my_profile'),
     path('students/<int:student_id>/awards/', views_achievements.student_awards, name='student_awards'),
     path('students/<int:student_id>/roles/', views_achievements.student_roles, name='student_roles'),
     path('students/<int:student_id>/support/', views_achievements.student_support, name='student_support'),
