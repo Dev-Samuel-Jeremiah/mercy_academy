@@ -51,7 +51,7 @@
   <h2>{{ school.name }}</h2>
   <div class="sub">{{ opts.title }} — {{ cls.name }}</div>
   <div class="meta">
-    <span>Form teacher: <b>{{ cls.form_teacher.full_name|default:"________________" }}</b></span>
+    {% with fts=cls.form_teacher_list %}<span>Form teacher{{ fts|length|pluralize }}: <b>{% for t in fts %}{{ t.full_name }}{% if not forloop.last %}, {% endif %}{% empty %}________________{% endfor %}</b></span>{% endwith %}
     <span>{{ students|length }} student{{ students|length|pluralize }} · {{ boys }} boy{{ boys|pluralize }} · {{ girls }} girl{{ girls|pluralize }}</span>
     <span>Printed {{ today|date:"j M Y" }}</span>
   </div>

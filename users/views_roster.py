@@ -55,25 +55,15 @@ def class_arms(request):
                 cls = get_object_or_404(Class, pk=request.POST.get('class_id'))
                 cls.level = (request.POST.get('level') or '').strip()[:40]
                 cls.arm = (request.POST.get('arm') or '').strip()[:10]
-                cls.form_teacher = Staff.objects.filter(pk=request.POST.get('form_teacher') or 0).first()
-                cls.save(update_fields=['level', 'arm', 'form_teacher'])
-                messages.success(request, f'{cls.name} saved.')
-            elif action == 'many':
-                # One card's Save button sends only=<id>; "Save selected" sends every ticked card.
-                only = request.POST.get('only')
-                ids = [only] if only else request.POST.getlist('pick')
-                saved = []
-                for cls in Class.objects.filter(pk__in=[i for i in ids if str(i).isdigit()]).order_by('name'):
-                    cls.level = (request.POST.get(f'level_{cls.pk}') or '').strip()[:40]
-                    cls.arm = (request.POST.get(f'arm_{cls.pk}') or '').strip()[:10]
-                    cls.form_teacher = Staff.objects.filter(pk=request.POST.get(f'teacher_{cls.pk}') or 0).first()
-                    cls.save(update_fields=['level', 'arm', 'form_teacher'])
-                    saved.append(cls.name)
-                if saved:
-                    messages.success(request, f'Saved {len(saved)} class{"es" if len(saved) > 1 else ""}: '
-                                              + ', '.join(saved) + '.')
-                else:
-                    messages.error(request, 'Tick at least one class to save.')
+                cls.save(update_fields=['level', 'arm'])
+                ids = [int(i) for i in request.POST.getlist('form_teachers') if str(i).isdigit()]
+                chosen = {s.pk: s for s in Staff.objects.filter(pk__in=ids)}
+                # The present lead stays lead while still ticked; otherwise the first ticked leads.
+                order = sorted(chosen, key=lambda pk: (pk != cls.form_teacher_id, chosen[pk].full_name))
+                cls.set_form_teachers([chosen[pk] for pk in order])
+                names = ', '.join(chosen[pk].full_name for pk in order)
+                messages.success(request, f'{cls.name} saved' + (f': form teacher{"s" if len(order) > 1 else ""} '
+                                                                 f'{names}.' if names else ', with no form teacher.'))
         except roster.RosterError as problem:
             messages.error(request, str(problem))
         return redirect('users:class_arms')

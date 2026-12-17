@@ -144,14 +144,32 @@ class Class(TenantModelMixin, models.Model):
     level       = models.CharField(max_length=40, blank=True,
                                    help_text='The year group, e.g. "JSS 1". Arms share a level.')
     arm         = models.CharField(max_length=10, blank=True, help_text='e.g. "A", "Gold".')
+    # The lead form teacher (printed on registers and report cards). Every form
+    # teacher, the lead included, is in form_teachers: use that for access.
     form_teacher = models.ForeignKey('Staff', on_delete=models.SET_NULL, null=True, blank=True,
                                      related_name='form_classes')
+    form_teachers = models.ManyToManyField('Staff', blank=True, related_name='form_classes_all')
     objects = TenantManager()
     class Meta:
         unique_together = ('tenant', 'name')
         verbose_name_plural = 'Classes'
     def __str__(self):
         return self.name
+
+    def set_form_teachers(self, staff):
+        """Make these staff the class's form teachers; the first one leads."""
+        staff = list(dict.fromkeys(staff))
+        self.form_teacher = staff[0] if staff else None
+        self.save(update_fields=['form_teacher'])
+        self.form_teachers.set(staff)
+
+    def form_teacher_list(self):
+        """Every form teacher, the lead first."""
+        rest = sorted((s for s in self.form_teachers.all() if s.pk != self.form_teacher_id), key=lambda s: s.full_name)
+        return ([self.form_teacher] if self.form_teacher_id else []) + rest
+
+    def has_form_teacher(self, staff):
+        return bool(staff) and (self.form_teacher_id == staff.pk or self.form_teachers.filter(pk=staff.pk).exists())
 
 
 STATUS_OPTIONS  = [('Active','Active'),('Suspended','Suspended'),('Withdrawn','Withdrawn'),
@@ -780,3 +798,15 @@ class AttendanceSettings(TenantModelMixin, models.Model):
 
     def __str__(self):
         return f"Attendance settings — {self.tenant}"
+
+
+# Whatever sets a class's lead form teacher (forms, scripts, the demo school),
+# the lead is always one of its form teachers too.
+from django.db.models.signals import post_save as _post_save  # noqa: E402
+from django.dispatch import receiver as _receiver  # noqa: E402
+
+
+@_receiver(_post_save, sender=Class)
+def _lead_is_a_form_teacher(sender, instance, raw=False, **kwargs):
+    if instance.form_teacher_id and not raw:
+        instance.form_teachers.add(instance.form_teacher_id)

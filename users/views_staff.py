@@ -53,8 +53,9 @@ def _staff_rows(request):
     staff = list(staff)
     records = {r.staff_id: r for r in StaffRecord.objects.filter(staff__in=staff).select_related('department')}
     forms = defaultdict(list)
-    for c in Class.objects.filter(form_teacher__in=staff).order_by('name'):
-        forms[c.form_teacher_id].append(c.name)
+    for staff_id, name in Class.objects.filter(form_teachers__in=staff).order_by('name') \
+            .values_list('form_teachers', 'name'):
+        forms[staff_id].append(name)
     subjects = defaultdict(set)
     for staff_id, subject in StaffSubjectClass.objects.filter(staff__in=staff).values_list('staff_id', 'subject__name'):
         subjects[staff_id].add(subject)
@@ -125,7 +126,7 @@ def my_profile(request):
             messages.success(request, 'Your details are saved.')
         return redirect('users:my_profile')
     return render(request, 'staff/my_profile.html', {
-        'me': me, 'rec': rec, 'forms': Class.objects.filter(form_teacher=me).order_by('name') if me else [],
+        'me': me, 'rec': rec, 'forms': Class.objects.filter(form_teachers=me).order_by('name') if me else [],
         'genders': ['Male', 'Female'],
     })
 

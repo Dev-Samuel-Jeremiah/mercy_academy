@@ -448,10 +448,9 @@ def check_thresholds(student):
             tell_family(student, f'{th.name}: {student.full_name}',
                         f'{student.full_name} has reached {total} {word} points this term — {th.name}. '
                         f'{th.action}')
-        teacher = getattr(student.class_assigned, 'form_teacher', None)
+        teachers = student.class_assigned.form_teacher_list() if student.class_assigned else []
         to = set(_emails(tenant, 'discipline_team') if th.kind == 'DEMERIT' else [])
-        if teacher and teacher.user.email:
-            to.add(teacher.user.email)
+        to.update(t.user.email for t in teachers if t.user.email)
         for e in to:
             _email(e, f'{th.name}: {student.full_name}',
                    f'<p>{escape(student.full_name)} has {total} {word} points this term. Next step: '
