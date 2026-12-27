@@ -603,16 +603,23 @@ def manual_score_entry(request):
         ).order_by('full_name')
 
         for student in students:
+            # Look up by the row's unique key (student, subject, term, session) only — NOT by
+            # class. A pupil moved to a new class mid-term still has last class's row for this
+            # term; if we filtered on class we'd miss it, try to INSERT and hit the unique
+            # constraint (a 500). Find the row however it is, then realign it to this class.
             tr, created = TermResult.objects.get_or_create(
                 student=student,
-                class_assigned_id=selected_class,
                 subject_id=selected_subject,
                 session=active_session,
                 term_id=selected_term,
+                defaults={'class_assigned_id': selected_class},
             )
             if created and not offers(student, int(selected_subject)):
                 tr.is_not_offering = True   # not on the student's subject list (stream/electives)
                 tr.save()
+            elif not created and str(tr.class_assigned_id) != str(selected_class):
+                tr.class_assigned_id = selected_class   # pupil changed class this term
+                tr.save(update_fields=['class_assigned'])
             rows.append({
                 'student': student,
                 'tr':      tr,
