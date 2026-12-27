@@ -1,6 +1,25 @@
 from cbt.models import ExamAttempt
 from .models import TermResult, SessionResult
 
+
+def realign_results_to_current_class(student):
+    """When a pupil changes class mid-term, point this term's result rows at the new class.
+
+    Only the active session + active term is touched, so past report cards keep the class the
+    pupil was in that term. Scores are untouched (class is not part of the result and does not
+    affect totals or grades). Returns the number of rows moved.
+    """
+    from academics.utils import get_active_session, get_active_term
+    session = get_active_session()
+    term = get_active_term()
+    if not (session and term and student.class_assigned_id):
+        return 0
+    return (TermResult.objects
+            .filter(student=student, session=session, term=term)
+            .exclude(class_assigned_id=student.class_assigned_id)
+            .update(class_assigned_id=student.class_assigned_id))
+
+
 def update_term_result(attempt: ExamAttempt):
     """
     Pass a submitted CBT score to the student's result sheet.

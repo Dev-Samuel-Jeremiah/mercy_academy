@@ -691,7 +691,8 @@ def edit_student(request, student_id):
         return redirect('dashboard:router')
     
     student = get_object_or_404(Student, id=student_id)
-    
+    old_class_id = student.class_assigned_id
+
     if request.method == "POST":
         # Handle base64 captured passport (camera capture)
         import base64, uuid
@@ -769,7 +770,13 @@ def edit_student(request, student_id):
                     student.parent_term_password = generate_term_password()
 
                 student.save()
-                
+
+                # If the pupil was moved to a different class, bring this term's result
+                # rows along so score entry, the broadsheet and report cards stay consistent.
+                if student.class_assigned_id != old_class_id:
+                    from results.services import realign_results_to_current_class
+                    realign_results_to_current_class(student)
+
                 messages.success(
                     request,
                     f"Student profile for {student.full_name} updated successfully!"
