@@ -1,0 +1,121 @@
+{% load custom_filters assessment %}
+{% comment %}
+Editable Behavioural activities / Skills grid.
+
+The printed report sheet (_report_sheet.html) only *shows* the ticks, so without this
+panel staff on the report-sheet theme had nothing to click. Include it next to the
+sheet, or inside the older report-paper layouts.
+
+Include with:
+  {% include "results/_skills_entry.html" with css=True %}                      {# single pupil page: student/term/session/skills/ratings/assessment_dict already in context #}
+  {% include "results/_skills_entry.html" with css=forloop.first student=card.student term=card.term session=card.session skills=card.skills ratings=card.ratings assessment_dict=card.assessment_dict %}
+
+`css` must be True exactly once per page (the <style> block is shared by every grid).
+Boxes carry the attributes the autosave handlers in term_results.html and
+batch_results.html already look for, and post to results:save_skill_assessment.
+Hidden when printing — the report sheet itself carries the ticks.
+{% endcomment %}
+{% if result_settings.show_skills_section or result_settings.show_behaviour_section %}
+{% if css %}
+<style>
+.se-panel{border:1px solid #e3ded4;border-radius:10px;background:#fff;margin:18px 0;overflow:hidden}
+.se-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:10px 14px;background:#faf7f1;border-bottom:1px solid #e3ded4}
+.se-head-title{font-size:.8rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#4a443b}
+.se-head-title i{color:#92692a}
+.se-hint{font-size:.72rem;color:#8a8174}
+.se-grid{display:grid;grid-template-columns:1fr 1fr}
+.se-col+.se-col{border-left:1px solid #e3ded4}
+.se-col-head,.se-row{display:grid;grid-template-columns:1fr repeat(5,34px);align-items:center;padding:7px 12px}
+.se-col-head{font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:#6b6358;background:#fcfaf6;border-bottom:1px solid #e3ded4}
+.se-col-head span+span{text-align:center}
+.se-row{border-bottom:1px solid #f1ece3;font-size:.8rem;color:#3f3a33}
+.se-row:last-child{border-bottom:none}
+.se-row:hover{background:#fbf8f2}
+.se-box{display:flex;align-items:center;justify-content:center}
+.se-box input{width:17px;height:17px;margin:0;cursor:pointer;accent-color:#92692a}
+.se-empty{padding:14px;font-size:.78rem;color:#8a8174}
+.se-key{display:flex;flex-wrap:wrap;gap:4px 18px;padding:9px 14px;border-top:1px solid #e3ded4;
+  background:#faf7f1;font-size:.7rem;color:#6b6358}
+.se-key b{color:#92692a}
+@media (max-width:860px){
+  .se-grid{grid-template-columns:1fr}
+  .se-col+.se-col{border-left:none;border-top:1px solid #e3ded4}
+}
+@media print{.se-panel{display:none !important}}
+</style>
+{% endif %}
+<div class="se-panel" id="se_{{ student.id }}">
+  <div class="se-head">
+    <span class="se-head-title"><i class="bi bi-stars"></i> Behaviour &amp; Skills — {{ student.full_name }}</span>
+    <span class="se-hint">Click a box to rate. Each one saves on its own and prints as a tick on the report sheet.</span>
+  </div>
+  <div class="se-grid">
+    {% if result_settings.show_behaviour_section %}
+    <div class="se-col">
+      <div class="se-col-head">
+        <span>Behavioural activities</span>
+        {# Headings come from `ratings`, so each letter sits over the box that saves it. #}
+        {% for rate in ratings %}<span>{{ rate|rating_letter }}</span>{% endfor %}
+      </div>
+      {% for skill in skills %}{% if skill.category == "behaviour" %}
+      <div class="se-row">
+        <span>{{ skill.name }}</span>
+        {% for rate in ratings %}
+        <span class="se-box">
+          <input type="checkbox" class="skill-cb"
+            title="{{ rate|rating_letter }}"
+            data-skill="{{ skill.id }}"
+            data-student="{{ student.id }}"
+            data-term="{{ term.id }}"
+            data-session="{{ session.id }}"
+            data-value="{{ rate }}"
+            data-group="skill_{{ skill.id }}_{{ student.id }}"
+            {% if assessment_dict|get_item:skill.id == rate %}checked{% endif %}>
+        </span>
+        {% endfor %}
+      </div>
+      {% endif %}{% empty %}
+      <div class="se-empty">No behavioural activities set up yet — add them under Results settings.</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if result_settings.show_skills_section %}
+    <div class="se-col">
+      <div class="se-col-head">
+        <span>Skills</span>
+        {% for rate in ratings %}<span>{{ rate|rating_letter }}</span>{% endfor %}
+      </div>
+      {% for skill in skills %}{% if skill.category == "skill" %}
+      <div class="se-row">
+        <span>{{ skill.name }}</span>
+        {% for rate in ratings %}
+        <span class="se-box">
+          <input type="checkbox" class="skill-cb"
+            title="{{ rate|rating_letter }}"
+            data-skill="{{ skill.id }}"
+            data-student="{{ student.id }}"
+            data-term="{{ term.id }}"
+            data-session="{{ session.id }}"
+            data-value="{{ rate }}"
+            data-group="skill_{{ skill.id }}_{{ student.id }}"
+            {% if assessment_dict|get_item:skill.id == rate %}checked{% endif %}>
+        </span>
+        {% endfor %}
+      </div>
+      {% endif %}{% empty %}
+      <div class="se-empty">No skills set up yet — add them under Results settings.</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="se-key">
+    <span><b>A</b> Excellent degree of observable traits</span>
+    <span><b>B</b> High level of observable traits</span>
+    <span><b>C</b> Acceptable level of observable traits</span>
+    <span><b>D</b> Minimal level of observable traits</span>
+    <span><b>E</b> No regard for observable traits</span>
+  </div>
+</div>
+{% endif %}

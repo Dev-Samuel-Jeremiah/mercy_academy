@@ -725,7 +725,7 @@
         <div class="sb-col">
           <div class="sb-col-head">
             <span>Skills</span>
-            <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+            {% for rate in ratings %}<span>{{ rate }}</span>{% endfor %}
           </div>
           {% for skill in skills %}
           {% if skill.category == "skill" %}
@@ -755,7 +755,7 @@
         <div class="sb-col">
           <div class="sb-col-head">
             <span>Behaviour</span>
-            <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+            {% for rate in ratings %}<span>{{ rate }}</span>{% endfor %}
           </div>
           {% for skill in skills %}
           {% if skill.category == "behaviour" %}

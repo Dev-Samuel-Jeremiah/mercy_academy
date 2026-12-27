@@ -30,3 +30,14 @@ def score(result, field):
 @register.filter
 def ca_total(result, scheme):
     return sum(getattr(result, c['field'], 0) or 0 for c in scheme.ca_columns)
+
+
+@register.filter
+def rating_letter(rating):
+    """{{ 5|rating_letter }} → 'A'.
+
+    Same mapping the printed report sheet uses, so the rating a teacher clicks is
+    labelled with the letter that will appear on the sheet.
+    """
+    from results.report_sheet import LETTERS
+    return LETTERS.get(rating, '')

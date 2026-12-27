@@ -892,6 +892,12 @@ body {
           <i class="bi bi-arrow-up"></i> Prev
         </button>
         {% endif %}
+        {% if result_settings.show_skills_section or result_settings.show_behaviour_section %}
+        <button class="btn-card-nav" title="Jump to this pupil's behaviour &amp; skills ratings"
+                onclick="jumpToSkills('{{ card.student.id }}')">
+          <i class="bi bi-stars"></i> Behaviour &amp; Skills
+        </button>
+        {% endif %}
         <button class="btn-card-nav btn-toggle"
                 id="toggle_btn_{{ card.student.id }}"
                 onclick="toggleCard('{{ card.student.id }}')">
@@ -908,6 +914,8 @@ body {
     <!-- REPORT PAPER -->
     {% if result_settings.theme == 'report_sheet' and card.sheet %}
     {% include "results/_report_sheet.html" with c=card.sheet %}
+    {# The sheet above only prints the ticks, so staff rate each pupil here. #}
+    {% include "results/_skills_entry.html" with css=forloop.first student=card.student term=card.term session=card.session skills=card.skills ratings=card.ratings assessment_dict=card.assessment_dict %}
     {% else %}
     <div class="report-paper" id="card_{{ card.student.id }}" data-theme="{{ result_settings.theme|default:'classic_gold' }}">
 
@@ -1076,7 +1084,7 @@ body {
           <div class="sb-col">
             <div class="sb-col-head">
               <span>Skills</span>
-              <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+              {% for rate in card.ratings %}<span>{{ rate }}</span>{% endfor %}
             </div>
             {% for skill in card.skills %}
             {% if skill.category == "skill" %}
@@ -1105,7 +1113,7 @@ body {
           <div class="sb-col">
             <div class="sb-col-head">
               <span>Behaviour</span>
-              <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+              {% for rate in card.ratings %}<span>{{ rate }}</span>{% endfor %}
             </div>
             {% for skill in card.skills %}
             {% if skill.category == "behaviour" %}
@@ -1344,6 +1352,13 @@ function toggleCard(studentId) {
   btn.innerHTML = hidden
     ? '<i class="bi bi-dash-lg"></i> Collapse'
     : '<i class="bi bi-plus-lg"></i> Expand';
+}
+function jumpToSkills(studentId) {
+  // Make sure the card is expanded, then bring the rating grid into view.
+  const paper = document.getElementById('card_' + studentId);
+  if (paper && paper.style.display === 'none') toggleCard(studentId);
+  const panel = document.getElementById('se_' + studentId);
+  if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 function collapseAll() {
   cardIds.forEach(id => {

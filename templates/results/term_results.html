@@ -931,6 +931,8 @@ body {
     <!-- ── PAPER DOCUMENT ── -->
     {% if result_settings.theme == 'report_sheet' and sheet %}
     {% include "results/_report_sheet.html" with c=sheet %}
+    {# The sheet above only prints the ticks, so staff rate the pupil here. #}
+    {% include "results/_skills_entry.html" with css=True %}
     {% else %}
     <div class="report-paper" data-theme="{{ result_settings.theme|default:'classic_gold' }}">
 
@@ -1138,7 +1140,9 @@ body {
           <div class="sb-col">
             <div class="sb-col-head">
               <span>Skills</span>
-              <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+              {# Headings come from `ratings` so each number sits over the box that saves it
+                 (5 = A on the report sheet, on the left, like the printed A–E columns). #}
+              {% for rate in ratings %}<span>{{ rate }}</span>{% endfor %}
             </div>
             {% for skill in skills %}
               {% if skill.category == "skill" %}
@@ -1167,7 +1171,7 @@ body {
           <div class="sb-col">
             <div class="sb-col-head">
               <span>Behaviour</span>
-              <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+              {% for rate in ratings %}<span>{{ rate }}</span>{% endfor %}
             </div>
             {% for skill in skills %}
               {% if skill.category == "behaviour" %}
