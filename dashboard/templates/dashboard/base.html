@@ -1004,6 +1004,9 @@
         <a href="{% url 'results:batch_results' %}" class="nav-item" data-tooltip="Batch Results">
           <i class="bi bi-journals"></i><span class="ni-label">Batch Results</span>
         </a>
+        <a href="{% url 'results:print_results' %}" class="nav-item" data-tooltip="Print Results">
+          <i class="bi bi-printer-fill"></i><span class="ni-label">Print Results</span>
+        </a>
         {% if user.is_superuser %}
         <a href="{% url 'results:grading' %}" class="nav-item" data-tooltip="Grading">
           <i class="bi bi-award-fill"></i><span class="ni-label">Grading &amp; Deadlines</span>

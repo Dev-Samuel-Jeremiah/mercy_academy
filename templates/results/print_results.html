@@ -1,0 +1,296 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block title %}Print Results{% endblock %}
+{% block breadcrumb %}Print Results{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+<style>
+/* ── Screen ─────────────────────────────────────────────────────────── */
+.pr-wrap{max-width:1180px;margin:0 auto;padding-bottom:40px}
+
+.pr-head{margin-bottom:18px}
+.pr-head h1{font-family:var(--serif);font-size:2rem;font-weight:700;color:var(--white);margin:0 0 4px;letter-spacing:.3px}
+.pr-head p{margin:0;color:var(--slate2);font-size:.88rem}
+
+.pr-card{background:var(--surface);border:1px solid var(--rim2);border-radius:var(--radius);box-shadow:var(--shadow)}
+
+.pr-filters{margin-bottom:20px;overflow:hidden}
+.pr-filters-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;padding:18px 18px 0}
+.pr-actions{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px 18px}
+.pr-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.pr-label{font-size:.7rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--slate2)}
+.pr-label i{color:var(--champagne)}
+.pr-label .req{color:var(--red)}
+.pr-input{width:100%;padding:.62rem .8rem;background:var(--surface2);border:1px solid var(--rim2);
+  border-radius:var(--radius-xs);color:var(--white);font:inherit;font-size:.86rem;cursor:pointer}
+.pr-input:focus{outline:none;border-color:var(--champagne);box-shadow:0 0 0 3px var(--champagne-dim)}
+.pr-input option{background:var(--surface2);color:var(--white)}
+.pr-check{display:flex;align-items:center;gap:8px;padding:.62rem .8rem;background:var(--surface2);
+  border:1px solid var(--rim2);border-radius:var(--radius-xs);font-size:.82rem;color:var(--slate2);cursor:pointer}
+.pr-check input{width:15px;height:15px;accent-color:var(--champagne);cursor:pointer}
+.pr-filters-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:11px 18px;background:var(--surface2);border-top:1px solid var(--rim2);font-size:.78rem;color:var(--slate)}
+
+.pr-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:.62rem 1.05rem;
+  border:1px solid transparent;border-radius:var(--radius-xs);font:inherit;font-size:.84rem;font-weight:600;
+  cursor:pointer;text-decoration:none;transition:filter .15s var(--ease),background .15s var(--ease)}
+.pr-btn-main{background:var(--champagne);color:#fff}
+.pr-btn-main:hover{filter:brightness(1.1)}
+.pr-btn-print{background:var(--green);color:#06240f}
+.pr-btn-print:hover{filter:brightness(1.08)}
+.pr-btn-ghost{background:transparent;border-color:var(--rim3);color:var(--slate2)}
+.pr-btn-ghost:hover{background:var(--surface3);color:var(--white)}
+.pr-btn-sm{padding:.34rem .7rem;font-size:.75rem}
+
+.pr-bar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
+  padding:14px 18px;margin-bottom:16px}
+.pr-bar h2{margin:0 0 3px;font-family:var(--serif);font-size:1.3rem;font-weight:700;color:var(--white)}
+.pr-bar p{margin:0;font-size:.79rem;color:var(--slate)}
+.pr-bar-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pr-count{display:inline-flex;align-items:baseline;gap:6px;padding:.3rem .7rem;background:var(--champagne-dim);
+  border:1px solid var(--champagne-border);border-radius:999px;color:var(--champagne-lt);font-size:.78rem;font-weight:600}
+
+.pr-note{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;margin-bottom:16px;
+  background:var(--amber-dim);border:1px solid var(--amber-border);border-radius:var(--radius-sm);
+  font-size:.82rem;color:var(--slate2);line-height:1.5}
+.pr-note i{color:var(--amber);font-size:1rem;flex-shrink:0;margin-top:1px}
+.pr-note b{color:var(--white);font-weight:600}
+
+.pr-empty{text-align:center;padding:56px 24px}
+.pr-empty i{font-size:2.4rem;color:var(--champagne);opacity:.6}
+.pr-empty h3{margin:14px 0 6px;font-family:var(--serif);font-size:1.35rem;color:var(--white)}
+.pr-empty p{margin:0 auto;max-width:460px;color:var(--slate);font-size:.86rem;line-height:1.6}
+
+/* The stage mimics paper: each page is exactly A4 wide, so what you see on
+   screen is the width that prints. */
+.pr-stage{overflow-x:auto;padding-bottom:8px}
+.pr-page{width:794px;margin:0 auto 26px;background:#fff;border-radius:10px;box-shadow:var(--shadow)}
+.pr-page-tab{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:8px 12px;background:var(--surface2);border:1px solid var(--rim2);border-bottom:none;
+  border-radius:10px 10px 0 0;font-size:.78rem;color:var(--slate2)}
+.pr-page-tab b{color:var(--white);font-weight:600}
+.pr-page-no{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;
+  background:var(--champagne);color:#fff;border-radius:6px;font-size:.72rem;font-weight:700}
+.pr-fit{font-size:.72rem;color:var(--slate)}
+
+/* ── Print ──────────────────────────────────────────────────────────── */
+@media print{
+  @page{size:A4 portrait;margin:6mm}
+  html,body{background:#fff !important}
+  .pr-head,.pr-filters,.pr-bar,.pr-note,.pr-page-tab,.pr-empty,.platform-bar,.no-print{display:none !important}
+  .pr-wrap{max-width:none;padding:0}
+  .pr-stage{overflow:visible;padding:0}
+  .pr-page{width:auto;margin:0;background:none;border-radius:0;box-shadow:none;
+    break-inside:avoid;page-break-inside:avoid;break-after:page;page-break-after:always}
+  .pr-page:last-child{break-after:auto;page-break-after:auto}
+  /* The sheet keeps its on-screen width so the paper copy matches the live design
+     exactly; the script below scales it to fit the page, it is never re-flowed. */
+  .pr-page .rs-frame{max-width:794px !important;margin:0 auto !important}
+  body.pr-single .pr-page:not(.pr-only){display:none !important}
+  body.pr-single .pr-page.pr-only{break-after:auto;page-break-after:auto}
+}
+</style>
+
+<div class="pr-wrap">
+
+  <header class="pr-head no-print">
+    <h1>Print Results</h1>
+    <p>Choose a class and term, check the sheets on screen, then print. Every pupil's report sheet comes out on one A4 page, exactly as it appears here.</p>
+  </header>
+
+  <!-- ── Filters ── -->
+  <form class="pr-card pr-filters no-print" method="get" id="filterForm">
+    <div class="pr-filters-grid">
+
+      <div class="pr-field">
+        <label class="pr-label" for="f-session"><i class="bi bi-calendar3"></i> Session</label>
+        <select class="pr-input" name="session" id="f-session">
+          {% for sess in sessions %}
+          <option value="{{ sess.id }}" {% if selected_session == sess.id|stringformat:"s" %}selected{% endif %}>
+            {{ sess.name }}{% if sess.is_active %} — active{% endif %}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="pr-field">
+        <label class="pr-label" for="f-term"><i class="bi bi-calendar-range"></i> Term</label>
+        <select class="pr-input" name="term" id="f-term">
+          {% for t in terms %}
+          <option value="{{ t.id }}" {% if selected_term == t.id|stringformat:"s" %}selected{% endif %}>
+            {{ t.name }}{% if t.session %} ({{ t.session.name }}){% endif %}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="pr-field">
+        <label class="pr-label" for="f-class"><i class="bi bi-people-fill"></i> Class <span class="req">*</span></label>
+        <select class="pr-input" name="class" id="f-class"
+                onchange="document.getElementById('f-student').value='';this.form.submit()">
+          <option value="">— Select class —</option>
+          {% for cls in classes %}
+          <option value="{{ cls.id }}" {% if selected_class == cls.id|stringformat:"s" %}selected{% endif %}>{{ cls.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="pr-field">
+        <label class="pr-label" for="f-student"><i class="bi bi-person-badge"></i> Pupil</label>
+        <select class="pr-input" name="student" id="f-student" {% if not class_students %}disabled{% endif %}>
+          <option value="">Whole class{% if class_students %} ({{ class_students|length }}){% endif %}</option>
+          {% for s in class_students %}
+          <option value="{{ s.id }}" {% if selected_student == s.id|stringformat:"s" %}selected{% endif %}>
+            {{ s.full_name }} — {{ s.admission_number }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+    </div>
+
+    <div class="pr-actions">
+      <label class="pr-check" for="f-pub">
+        <input type="checkbox" name="published" value="1" id="f-pub" {% if published_only %}checked{% endif %}>
+        Published results only
+      </label>
+      <button type="submit" class="pr-btn pr-btn-main"><i class="bi bi-search"></i> Load sheets</button>
+    </div>
+    <div class="pr-filters-foot">
+      <span><i class="bi bi-info-circle" style="color:var(--champagne)"></i>
+        Class is required. Leave the pupil on <b style="color:var(--slate2)">Whole class</b> to print every report sheet at once.</span>
+      <a href="?" class="pr-btn pr-btn-ghost pr-btn-sm"><i class="bi bi-arrow-counterclockwise"></i> Reset</a>
+    </div>
+  </form>
+
+  {% if sheets %}
+
+  <div class="pr-card pr-bar no-print">
+    <div>
+      <h2>{{ class_obj.name }} &mdash; {{ term_obj.name }}</h2>
+      <p>{{ session_obj.name }}{% if published_only %} &middot; published results only{% endif %} &middot; one A4 page per pupil</p>
+    </div>
+    <div class="pr-bar-right">
+      <span class="pr-count"><b>{{ sheets|length }}</b> sheet{{ sheets|length|pluralize }}</span>
+      <label class="pr-check" for="fitOne" title="Shrink any sheet that is taller than one page">
+        <input type="checkbox" id="fitOne" checked> Fit each sheet to one page
+      </label>
+      <button type="button" class="pr-btn pr-btn-print" onclick="printAll()">
+        <i class="bi bi-printer-fill"></i> Print {% if sheets|length > 1 %}all {{ sheets|length }}{% else %}sheet{% endif %}
+      </button>
+    </div>
+  </div>
+
+  {% if skipped %}
+  <div class="pr-note no-print">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <div><b>{{ skipped|length }} pupil{{ skipped|length|pluralize }} left out</b> &mdash; no
+      {% if published_only %}published {% endif %}results for this term:
+      {% for s in skipped %}{{ s.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="pr-stage" id="prStage">
+    {% for item in sheets %}
+    <section class="pr-page" id="pp_{{ item.student.id }}">
+      <div class="pr-page-tab no-print">
+        <span>
+          <span class="pr-page-no">{{ forloop.counter }}</span>
+          <b>{{ item.student.full_name }}</b> &middot; {{ item.student.admission_number }}
+          <span class="pr-fit"></span>
+        </span>
+        <button type="button" class="pr-btn pr-btn-ghost pr-btn-sm" onclick="printOne('pp_{{ item.student.id }}')">
+          <i class="bi bi-printer"></i> Print this one
+        </button>
+      </div>
+      {% include "results/_report_sheet.html" with c=item.sheet %}
+    </section>
+    {% endfor %}
+  </div>
+
+  {% elif filtered %}
+
+  <div class="pr-card pr-empty no-print">
+    <i class="bi bi-file-earmark-x"></i>
+    <h3>Nothing to print yet</h3>
+    <p>No pupil in {{ class_obj.name }} has {% if published_only %}published {% endif %}results for
+      {{ term_obj.name }}, {{ session_obj.name }}. Enter scores first, or clear the
+      &ldquo;published results only&rdquo; box.</p>
+  </div>
+
+  {% else %}
+
+  <div class="pr-card pr-empty no-print">
+    <i class="bi bi-printer"></i>
+    <h3>Pick a class to begin</h3>
+    <p>Choose the session, term and class above. The report sheets appear here just as they will
+      print, and you can print the whole class or one pupil.</p>
+  </div>
+
+  {% endif %}
+
+</div>
+
+<script>
+/* Scale each report sheet so it lands on exactly one A4 page. The sheet itself is
+   never re-flowed — it is the same markup the portal shows, shrunk if it is too
+   tall — so the paper copy matches the live design. */
+(function () {
+  var PX_PER_MM = 96 / 25.4;
+  var MARGIN_MM = 6;                       /* must match @page margin above */
+  var BOX_W = (210 - 2 * MARGIN_MM) * PX_PER_MM;
+  var BOX_H = (297 - 2 * MARGIN_MM) * PX_PER_MM;
+
+  function fit() {
+    var toggle = document.getElementById('fitOne');
+    var on = !toggle || toggle.checked;
+    document.querySelectorAll('.pr-page').forEach(function (page) {
+      var frame = page.querySelector('.rs-frame');
+      var note  = page.querySelector('.pr-fit');
+      if (!frame) return;
+      frame.style.transform = '';
+      frame.style.transformOrigin = 'top center';
+      page.style.height = '';
+      if (!on) { if (note) note.textContent = ''; return; }
+      var box = frame.getBoundingClientRect();
+      if (!box.height) return;
+      var k = Math.min(1, BOX_W / box.width, BOX_H / box.height);
+      if (k < 0.999) {
+        frame.style.transform = 'scale(' + k.toFixed(4) + ')';
+        page.style.height = Math.ceil(box.height * k) + 'px';
+        if (note) note.textContent = ' · scaled to ' + Math.round(k * 100) + '% to fit one page';
+      } else if (note) {
+        note.textContent = ' · fits one page';
+      }
+    });
+  }
+
+  function clearSingle() {
+    document.body.classList.remove('pr-single');
+    document.querySelectorAll('.pr-only').forEach(function (p) { p.classList.remove('pr-only'); });
+  }
+
+  window.printAll = function () { clearSingle(); fit(); window.print(); };
+  window.printOne = function (id) {
+    clearSingle();
+    var page = document.getElementById(id);
+    if (!page) return;
+    page.classList.add('pr-only');
+    document.body.classList.add('pr-single');
+    fit();
+    window.print();
+  };
+
+  window.addEventListener('load', fit);
+  window.addEventListener('beforeprint', fit);
+  window.addEventListener('afterprint', clearSingle);
+  var t;
+  window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(fit, 150); });
+  document.addEventListener('change', function (e) { if (e.target.id === 'fitOne') fit(); });
+})();
+</script>
+{% endblock %}

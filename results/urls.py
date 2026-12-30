@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views, views_assessment, views_history, views_release, views_tools
+from . import views, views_assessment, views_history, views_print, views_release, views_tools
 
 app_name = 'results'
 
@@ -31,6 +31,7 @@ urlpatterns = [
     path('generate-session/', views.generate_session_results_view, name='generate_session_results'),
     path('publish-results/',  views.publish_results_page,          name='publish_results_page'),
     path('batch-results/',    views.batch_results,                 name='batch_results'),
+    path('print/',            views_print.print_results,           name='print_results'),
 
     # ── Parent ─────────────────────────────────────────────────────────
     path('dashboard/',        views.parent_view_results, name='dashboard'),
