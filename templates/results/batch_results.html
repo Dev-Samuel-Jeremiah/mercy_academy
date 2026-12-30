@@ -916,6 +916,7 @@ body {
     {% include "results/_report_sheet.html" with c=card.sheet %}
     {# The sheet above only prints the ticks, so staff rate each pupil here. #}
     {% include "results/_skills_entry.html" with css=forloop.first student=card.student term=card.term session=card.session skills=card.skills ratings=card.ratings assessment_dict=card.assessment_dict %}
+    {% include "results/_remarks_entry.html" with css=forloop.first student=card.student term=card.term session=card.session class_teacher_remark=card.class_teacher_remark hos_remark=card.hos_remark %}
     {% else %}
     <div class="report-paper" id="card_{{ card.student.id }}" data-theme="{{ result_settings.theme|default:'classic_gold' }}">
 

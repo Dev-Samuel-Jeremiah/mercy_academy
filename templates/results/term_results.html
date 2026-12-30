@@ -933,6 +933,7 @@ body {
     {% include "results/_report_sheet.html" with c=sheet %}
     {# The sheet above only prints the ticks, so staff rate the pupil here. #}
     {% include "results/_skills_entry.html" with css=True %}
+    {% include "results/_remarks_entry.html" with css=True %}
     {% else %}
     <div class="report-paper" data-theme="{{ result_settings.theme|default:'classic_gold' }}">
 
