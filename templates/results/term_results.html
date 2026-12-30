@@ -1141,8 +1141,8 @@ body {
           <div class="sb-col">
             <div class="sb-col-head">
               <span>Skills</span>
-              {# Headings come from `ratings` so each number sits over the box that saves it
-                 (5 = A on the report sheet, on the left, like the printed A–E columns). #}
+              {% comment %}Headings come from `ratings` so each number sits over the box that
+              saves it (5 = A on the report sheet, like the printed A-E columns).{% endcomment %}
               {% for rate in ratings %}<span>{{ rate }}</span>{% endfor %}
             </div>
             {% for skill in skills %}

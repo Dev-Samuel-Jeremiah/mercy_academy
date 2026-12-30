@@ -63,7 +63,9 @@
 
   <!-- Letterhead -->
   <table class="rs-head"><tr>
-    <td class="rs-logo">{% if c.logo_data %}<img src="{{ c.logo_data }}" alt="">{% endif %}</td>
+    {% comment %}logo_src is a plain URL, set only by pages printed from the browser, so one
+    crest is fetched once instead of a base64 copy per pupil. PDF builds leave it unset.{% endcomment %}
+    <td class="rs-logo">{% if c.logo_src or c.logo_data %}<img src="{{ c.logo_src|default:c.logo_data }}" alt="">{% endif %}</td>
     <td style="text-align:center">
       <div class="rs-name">{{ c.school.name|upper }}</div>
       {% if c.school.address %}<div class="rs-addr">{{ c.school.address|linebreaksbr }}</div>{% endif %}
@@ -197,7 +199,7 @@
   <table class="rs-foot"><tr>
     <td style="width:100px"></td>
     <td class="rs-sig">
-      {% if c.signature_data %}<img src="{{ c.signature_data }}" alt="">{% else %}<div style="height:40px"></div>{% endif %}
+      {% if c.signature_src or c.signature_data %}<img src="{{ c.signature_src|default:c.signature_data }}" alt="">{% else %}<div style="height:40px"></div>{% endif %}
       <span class="line">Head Teacher's Sign.</span>
     </td>
     <td class="rs-qr">{% if c.verify_qr %}<img src="{{ c.verify_qr }}" alt="Scan to verify">{% endif %}</td>
